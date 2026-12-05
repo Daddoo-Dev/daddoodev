@@ -51,6 +51,7 @@ const OPEN_TARGETS: Record<
 	twistedfortunes: { type: 'internal', href: '/twistedfortunes' },
 	bottledstar: { type: 'internal', href: '/bottledstar' },
 	dailycompany: { type: 'internal', href: '/dailycompany' },
+	ruled: { type: 'internal', href: '/ruled' },
 	extensions: { type: 'scroll_tools' },
 	lab: { type: 'internal', href: '/clocks' }
 };
@@ -65,7 +66,7 @@ function helpLines(): TerminalLine[] {
 		line('  HELP              List commands'),
 		line('  LS [projects]     Directory of apps and tools'),
 		line(
-			'  OPEN <name>       ridewealth, conclavium, twistedfortunes, bottledstar, dailycompany, extensions, lab'
+			'  OPEN <name>       ridewealth, conclavium, twistedfortunes, bottledstar, dailycompany, ruled, extensions, lab'
 		),
 		line('  ABOUT             About the SysOp'),
 		line('  CONTACT           Email and GitHub'),

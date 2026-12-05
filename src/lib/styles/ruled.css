@@ -1,0 +1,315 @@
+/* Ruled — prepare fillable PDFs */
+
+.ruled-page {
+	min-height: 100vh;
+	padding: 1.5rem 0 3rem;
+	color: #f5f7fa;
+}
+
+.ruled-page .page-title {
+	font-family: var(--font-display);
+	font-size: clamp(2rem, 4vw, 3rem);
+	margin: 0 0 0.75rem;
+	color: var(--accent, #ef9f27);
+	text-align: center;
+}
+
+.ruled-page .page-description {
+	max-width: 40rem;
+	margin: 0 auto 1.75rem;
+	font-size: 1.1rem;
+	color: rgba(255, 255, 255, 0.78);
+	text-align: center;
+}
+
+.ruled-shell {
+	max-width: 1200px;
+	margin: 0 auto;
+	padding: 0 1rem;
+}
+
+.ruled-start {
+	max-width: 40rem;
+	margin: 0 auto;
+	text-align: center;
+	padding: 2.5rem 1.5rem;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	background: rgba(0, 0, 0, 0.35);
+	backdrop-filter: blur(10px);
+}
+
+.ruled-start .eyebrow {
+	font-size: 0.75rem;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+	color: var(--primary-lighter);
+	margin-bottom: 0.75rem;
+}
+
+.ruled-start h1 {
+	font-family: var(--font-display);
+	font-size: clamp(1.6rem, 3vw, 2.2rem);
+	line-height: 1.2;
+	margin: 0 0 1rem;
+}
+
+.ruled-start .lede {
+	color: rgba(255, 255, 255, 0.75);
+	margin: 0 0 1.5rem;
+}
+
+.ruled-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	justify-content: center;
+	margin-bottom: 1rem;
+}
+
+.ruled-notes {
+	list-style: none;
+	padding: 0;
+	margin: 1.25rem 0 0;
+	text-align: left;
+	color: rgba(255, 255, 255, 0.65);
+	font-size: 0.95rem;
+}
+
+.ruled-notes li {
+	margin: 0.4rem 0;
+	padding-left: 1rem;
+	position: relative;
+}
+
+.ruled-notes li::before {
+	content: '•';
+	position: absolute;
+	left: 0;
+	color: var(--primary-lighter);
+}
+
+.ruled-status,
+.ruled-error,
+.ruled-banner {
+	margin-top: 1rem;
+	font-size: 0.95rem;
+}
+
+.ruled-error {
+	color: #ff8f8f;
+}
+
+.ruled-banner {
+	color: rgba(255, 255, 255, 0.7);
+}
+
+.ruled-workspace {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 280px;
+	gap: 1rem;
+	align-items: start;
+}
+
+.ruled-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 1rem;
+	padding: 0.75rem 1rem;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	background: rgba(0, 0, 0, 0.35);
+}
+
+.ruled-toolbar .cluster {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	align-items: center;
+}
+
+.ruled-toolbar .cluster-label {
+	font-size: 0.85rem;
+	color: rgba(255, 255, 255, 0.7);
+	min-width: 4.5rem;
+	text-align: center;
+}
+
+.ruled-stage-wrap {
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	background: rgba(0, 0, 0, 0.45);
+	overflow: auto;
+	max-height: min(75vh, 900px);
+	padding: 1rem;
+}
+
+.ruled-stage {
+	position: relative;
+	margin: 0 auto;
+	width: fit-content;
+	box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+.ruled-stage canvas {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	background: #fffdf8;
+}
+
+.ruled-field {
+	position: absolute;
+	border: 2px solid rgba(34, 197, 94, 0.85);
+	background: rgba(34, 197, 94, 0.12);
+	box-sizing: border-box;
+	cursor: pointer;
+}
+
+.ruled-field.is-text {
+	border-color: rgba(124, 58, 237, 0.9);
+	background: rgba(124, 58, 237, 0.12);
+}
+
+.ruled-field.is-selected {
+	border-color: #38bdf8;
+	background: rgba(56, 189, 248, 0.18);
+	z-index: 2;
+}
+
+.ruled-side {
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	background: rgba(0, 0, 0, 0.35);
+	padding: 1rem;
+	max-height: min(75vh, 900px);
+	overflow: auto;
+}
+
+.ruled-side h2 {
+	font-size: 1rem;
+	margin: 0 0 0.75rem;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: rgba(255, 255, 255, 0.7);
+}
+
+.ruled-field-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.ruled-field-list button {
+	width: 100%;
+	text-align: left;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	background: rgba(255, 255, 255, 0.04);
+	color: inherit;
+	padding: 0.55rem 0.65rem;
+	cursor: pointer;
+	font: inherit;
+}
+
+.ruled-field-list button.is-active,
+.ruled-field-list button:hover {
+	border-color: rgba(56, 189, 248, 0.55);
+	background: rgba(56, 189, 248, 0.12);
+}
+
+.ruled-field-list .meta {
+	display: block;
+	font-size: 0.75rem;
+	color: rgba(255, 255, 255, 0.55);
+	margin-top: 0.15rem;
+}
+
+.ruled-editor {
+	margin-top: 1rem;
+	padding-top: 1rem;
+	border-top: 1px solid rgba(255, 255, 255, 0.1);
+	display: flex;
+	flex-direction: column;
+	gap: 0.65rem;
+}
+
+.ruled-editor label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	font-size: 0.85rem;
+	color: rgba(255, 255, 255, 0.75);
+}
+
+.ruled-editor input,
+.ruled-editor select {
+	border: 1px solid rgba(255, 255, 255, 0.18);
+	background: rgba(0, 0, 0, 0.35);
+	color: #fff;
+	padding: 0.45rem 0.55rem;
+	font: inherit;
+}
+
+.ruled-editor .editor-actions {
+	display: flex;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+}
+
+.ruled-sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	border: 0;
+}
+
+.ruled-dialog-backdrop {
+	position: fixed;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.65);
+	display: grid;
+	place-items: center;
+	z-index: 40;
+	padding: 1rem;
+}
+
+.ruled-dialog {
+	max-width: 28rem;
+	width: 100%;
+	background: #12161d;
+	border: 1px solid rgba(255, 255, 255, 0.14);
+	padding: 1.25rem;
+}
+
+.ruled-dialog h2 {
+	margin: 0 0 0.5rem;
+	font-size: 1.25rem;
+}
+
+.ruled-dialog p {
+	margin: 0 0 1rem;
+	color: rgba(255, 255, 255, 0.75);
+}
+
+.ruled-dialog-actions {
+	display: flex;
+	gap: 0.6rem;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+}
+
+@media (max-width: 900px) {
+	.ruled-workspace {
+		grid-template-columns: 1fr;
+	}
+
+	.ruled-side {
+		max-height: none;
+	}
+}
