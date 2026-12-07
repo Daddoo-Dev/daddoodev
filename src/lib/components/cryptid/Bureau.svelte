@@ -1,0 +1,281 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { caseIntro, caseTitle, levelById, levels } from '$lib/cryptid/case-01';
+	import { readChartRows, readSchema } from '$lib/cryptid/caseData';
+	import { getDatabase, openCase } from '$lib/cryptid/engine';
+	import { compareResults } from '$lib/cryptid/gradeSql';
+	import { clearProgress, isUnlocked, loadProgress, saveProgress } from '$lib/cryptid/progress';
+	import { executeSelect } from '$lib/cryptid/query';
+	import type {
+		ChartChoice,
+		ChartRow,
+		Progress,
+		ResultTable,
+		SchemaTable,
+		YetiMood
+	} from '$lib/cryptid/types';
+	import ChartLevel from './ChartLevel.svelte';
+	import SchemaViewer from './SchemaViewer.svelte';
+	import SqlLevel from './SqlLevel.svelte';
+	import Yeti from './Yeti.svelte';
+
+	const blankChart = (): ChartChoice => ({ mark: 'line', x: '', y: '', series: '' });
+
+	let progress = $state<Progress>({ solved: [], current: levels[0].id, theme: 'system' });
+	let ready = $state(false);
+	let loadError = $state('');
+	let running = $state(false);
+	let hintOpen = $state(false);
+	let feedback = $state('');
+	let tone = $state<'idle' | 'ok' | 'bad'>('idle');
+	let query = $state(levels[0].kind === 'sql' ? levels[0].starter : '');
+	let result = $state<ResultTable | null>(null);
+	let schema = $state<SchemaTable[]>([]);
+	let chartRows = $state<ChartRow[]>([]);
+	let chartChoice = $state<ChartChoice>(blankChart());
+	let drafts = $state<Record<string, string>>({});
+	let chartDrafts = $state<Record<string, ChartChoice>>({});
+
+	let current = $derived(levelById(progress.current));
+	let mood: YetiMood = $derived(
+		tone === 'ok' ? 'pleased' : tone === 'bad' ? 'confused' : 'unimpressed'
+	);
+	let nextLevel = $derived.by(() => {
+		const index = levels.findIndex((level) => level.id === current.id);
+		return levels[index + 1];
+	});
+
+	function rememberQuery(value: string) {
+		query = value;
+		drafts[current.id] = value;
+	}
+
+	function rememberChart(choice: ChartChoice) {
+		chartChoice = choice;
+		chartDrafts[current.id] = choice;
+	}
+
+	function showLevel(id: string) {
+		const level = levelById(id);
+		if (level.kind === 'sql') query = drafts[id] ?? level.starter;
+		if (level.kind === 'chart') {
+			chartChoice = chartDrafts[id] ?? blankChart();
+			if (ready) chartRows = readChartRows(level);
+		}
+	}
+
+	function selectLevel(id: string) {
+		if (!isUnlocked(id, progress.solved)) return;
+		progress.current = id;
+		hintOpen = false;
+		feedback = '';
+		tone = 'idle';
+		result = null;
+		showLevel(id);
+		saveProgress(progress);
+	}
+
+	function markSolved(id: string) {
+		if (progress.solved.includes(id)) return;
+		progress.solved = [...progress.solved, id];
+		saveProgress(progress);
+	}
+
+	function toggleTheme() {
+		const resolved =
+			progress.theme === 'system'
+				? window.matchMedia('(prefers-color-scheme: light)').matches
+					? 'light'
+					: 'dark'
+				: progress.theme;
+		progress.theme = resolved === 'dark' ? 'light' : 'dark';
+		saveProgress(progress);
+	}
+
+	function reset() {
+		const theme = progress.theme;
+		progress = clearProgress(theme);
+		drafts = {};
+		chartDrafts = {};
+		hintOpen = false;
+		feedback = '';
+		tone = 'idle';
+		result = null;
+		chartChoice = blankChart();
+		showLevel(progress.current);
+	}
+
+	function runSql() {
+		if (!ready || running || current.kind !== 'sql') return;
+		running = true;
+		const player = executeSelect(getDatabase(), query);
+		if (player.error || !player.table) {
+			result = null;
+			feedback = player.error ?? 'That did not run.';
+			tone = 'bad';
+			running = false;
+			return;
+		}
+		result = player.table;
+		const reference = executeSelect(getDatabase(), current.reference);
+		if (reference.error || !reference.table) {
+			feedback = 'The answer key failed. That is a bug in the case, not in your query.';
+			tone = 'bad';
+			running = false;
+			return;
+		}
+		const grade = compareResults(player.table, reference.table, current.orderMatters);
+		if (grade.ok) {
+			feedback = 'That matches.';
+			tone = 'ok';
+			markSolved(current.id);
+		} else {
+			feedback = grade.message;
+			tone = 'bad';
+		}
+		running = false;
+	}
+
+	function selectNext() {
+		if (!nextLevel) return;
+		selectLevel(nextLevel.id);
+	}
+
+	function onChartResult(outcome: { ok: boolean; message: string }) {
+		feedback = outcome.message;
+		tone = outcome.ok ? 'ok' : 'bad';
+		if (outcome.ok) markSolved(current.id);
+	}
+
+	onMount(() => {
+		progress = loadProgress();
+		showLevel(progress.current);
+		let cancel = false;
+		openCase()
+			.then(() => {
+				if (cancel) return;
+				schema = readSchema();
+				const level = levelById(progress.current);
+				if (level.kind === 'chart') chartRows = readChartRows(level);
+				ready = true;
+			})
+			.catch(() => {
+				if (cancel) return;
+				loadError =
+					'The case file did not open. This page needs WebAssembly and has to be served by a web server, not opened as a file.';
+			});
+		return () => {
+			cancel = true;
+		};
+	});
+</script>
+
+<div class="cdb" data-theme={progress.theme === 'system' ? undefined : progress.theme}>
+	<header class="cdb-top">
+		<div>
+			<p class="cdb-kicker">Cryptid Data Bureau</p>
+			<h1>{caseTitle}</h1>
+			<p class="cdb-intro">{caseIntro}</p>
+		</div>
+		<div class="cdb-top__actions">
+			<a class="cdb-button cdb-button--quiet" href="/#lab">Back to the lab</a>
+			<button class="cdb-button cdb-button--quiet" type="button" onclick={toggleTheme}>
+				Toggle theme
+			</button>
+			<button class="cdb-button cdb-button--quiet" type="button" onclick={reset}>Start over</button>
+		</div>
+	</header>
+
+	{#if loadError}
+		<p class="cdb-feedback is-bad" role="status">{loadError}</p>
+	{:else}
+		<div class="cdb-layout">
+			<div class="cdb-side">
+				<div class="cdb-brief">
+					<Yeti {mood} />
+					<div>
+						<h2>From the Yeti</h2>
+						<p>{current.brief}</p>
+					</div>
+				</div>
+				<nav aria-label="Levels">
+					<ol class="cdb-levels">
+						{#each levels as level (level.id)}
+							{@const unlocked = isUnlocked(level.id, progress.solved)}
+							{@const solved = progress.solved.includes(level.id)}
+							<li>
+								<button
+									class={[
+										'cdb-level',
+										{ 'is-current': level.id === current.id, 'is-solved': solved }
+									]}
+									type="button"
+									disabled={!unlocked}
+									aria-current={level.id === current.id ? 'step' : undefined}
+									onclick={() => selectLevel(level.id)}
+								>
+									{level.title}
+									{#if solved}
+										<span class="cdb-level__state">Solved</span>
+									{:else if !unlocked}
+										<span class="cdb-level__state">Locked</span>
+									{/if}
+								</button>
+							</li>
+						{/each}
+					</ol>
+				</nav>
+			</div>
+
+			<div class="cdb-main">
+				<h2 class="cdb-task-title">{current.title}</h2>
+				<p class="cdb-task">{current.task}</p>
+				{#if !ready}
+					<p class="cdb-note">Opening the case file.</p>
+				{/if}
+				{#if feedback}
+					<p class={['cdb-feedback', tone === 'ok' ? 'is-ok' : 'is-bad']} role="status">
+						{feedback}
+					</p>
+				{/if}
+				{#if current.kind === 'sql'}
+					<SqlLevel
+						value={query}
+						hint={current.hint}
+						{hintOpen}
+						why={current.why}
+						solved={progress.solved.includes(current.id)}
+						{ready}
+						{running}
+						{result}
+						onvalue={rememberQuery}
+						onrun={runSql}
+						onhint={() => (hintOpen = true)}
+					/>
+				{:else}
+					<ChartLevel
+						level={current}
+						rows={chartRows}
+						choice={chartChoice}
+						{hintOpen}
+						whyVisible={progress.solved.includes(current.id)}
+						onchoice={rememberChart}
+						onhint={() => (hintOpen = true)}
+						onresult={onChartResult}
+					/>
+				{/if}
+				{#if progress.solved.includes(current.id) && nextLevel}
+					<button class="cdb-button" type="button" onclick={selectNext}>Next level</button>
+				{/if}
+				{#if current.id === 'l6' && progress.solved.includes('l6')}
+					<p class="cdb-why">
+						Case closed. The footprints did not vanish. The file stops in March, and Peg has been
+						filing the woods under one name.
+					</p>
+				{/if}
+			</div>
+
+			<SchemaViewer tables={schema} />
+		</div>
+	{/if}
+</div>

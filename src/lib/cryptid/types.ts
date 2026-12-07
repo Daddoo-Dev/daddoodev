@@ -1,0 +1,82 @@
+export type SqlValue = string | number | null;
+
+export type ResultTable = {
+	columns: string[];
+	values: SqlValue[][];
+};
+
+export type Grade = { ok: true } | { ok: false; message: string };
+
+export type QueryDb = {
+	exec: (sql: string) => { columns: string[]; values: (SqlValue | Uint8Array)[][] }[];
+};
+
+export type SqlLevel = {
+	id: string;
+	kind: 'sql';
+	title: string;
+	brief: string;
+	task: string;
+	hint: string;
+	why: string;
+	starter: string;
+	orderMatters: boolean;
+	reference: string;
+};
+
+export type ChartMark = 'line' | 'bar' | 'dot';
+
+export type ChartChoice = {
+	mark: ChartMark;
+	x: string;
+	y: string;
+	series: string;
+};
+
+export type ChartAccept = {
+	mark: ChartMark;
+	x: string;
+	y: string;
+	series?: string;
+};
+
+export type ChartLevel = {
+	id: string;
+	kind: 'chart';
+	title: string;
+	brief: string;
+	task: string;
+	hint: string;
+	why: string;
+	query: string;
+	fields: { name: string; label: string }[];
+	accepted: ChartAccept[];
+	fieldHint: string;
+	wrongMark: Record<ChartMark, string>;
+};
+
+export type Level = SqlLevel | ChartLevel;
+
+export type ChartRow = Record<string, SqlValue>;
+
+export type SchemaColumn = {
+	name: string;
+	type: string;
+};
+
+export type SchemaTable = {
+	name: string;
+	kind: 'table' | 'view';
+	blurb: string;
+	columns: SchemaColumn[];
+};
+
+export type ThemeChoice = 'system' | 'light' | 'dark';
+
+export type Progress = {
+	solved: string[];
+	current: string;
+	theme: ThemeChoice;
+};
+
+export type YetiMood = 'pleased' | 'confused' | 'unimpressed';

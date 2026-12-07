@@ -12,7 +12,9 @@
 		"lint": "eslint . && prettier --check .",
 		"format": "prettier --write .",
 		"test:e2e": "playwright test",
-		"test": "npm run test:e2e"
+		"test": "npm run test:e2e",
+		"cryptid:data": "node scripts/generate-cryptid-data.mjs",
+		"cryptid:check": "node scripts/check-cryptid.mjs"
 	},
 	"devDependencies": {
 		"@eslint/compat": "^1.2.3",
@@ -36,6 +38,7 @@
 		"vite": "^5.4.11"
 	},
 	"dependencies": {
+		"@observablehq/plot": "^0.6.19",
 		"@revenuecat/purchases-js": "^1.14.0",
 		"exceljs": "^4.4.0",
 		"firebase": "^12.12.0",
@@ -44,6 +47,7 @@
 		"pdfjs-dist": "^5.4.149",
 		"qr-code-styling": "^1.9.2",
 		"qrcode": "^1.5.4",
+		"sql.js": "^1.17.0",
 		"tesseract.js": "^7.0.0",
 		"three": "^0.160.0",
 		"xlsx": "^0.18.5"

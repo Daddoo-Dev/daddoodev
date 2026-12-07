@@ -14,7 +14,9 @@
 	onMount(() => {
 		embedded = window.self !== window.top;
 	});
-	const islandScreen = $derived(page.url.pathname === '/island' || embedded);
+	const islandScreen = $derived(
+		page.url.pathname === '/island' || page.url.pathname === '/cryptid' || embedded
+	);
 </script>
 
 <div class={['site-chrome', { 'is-hidden': islandScreen }]}>

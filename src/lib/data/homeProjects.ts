@@ -126,6 +126,7 @@ export const toolProjects: ToolProject[] = [
 ];
 
 export const labProjects: LabProject[] = [
+	{ title: 'Cryptid Data Bureau', href: '/cryptid' },
 	{ title: 'ChronoCluster', href: '/clocks' },
 	{ title: 'QR Generator', href: '/qr-generator' },
 	{ title: 'Ruled', href: '/ruled' },
