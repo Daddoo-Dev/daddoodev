@@ -73,7 +73,8 @@ export const BUILDINGS: Record<string, IslandEntry> = {
 		links: [
 			...toolProjects.map((tool) => ({ label: tool.title, url: tool.href })),
 			lab('ChronoCluster'),
-			lab('QR Generator')
+			lab('QR Generator'),
+			lab('Ruled')
 		].filter((link): link is IslandLink => link !== null)
 	},
 	arcade: {
@@ -98,7 +99,7 @@ export const BUILDINGS: Record<string, IslandEntry> = {
 			{ label: 'CC-BY 3.0', url: 'https://creativecommons.org/licenses/by/3.0/' }
 		],
 		creditsText:
-			'Church, Giraffe, Killer Whale and Railway Carriage by Poly by Google; Arcade Machine by J-Toastie; House by burunduk (all CC-BY). Yeti and rock by Quaternius, skull candle and grave by Kay Lousberg (CC0). Okapi and Swiss Guard made with Copilot and Meshy.'
+			'Church, Giraffe, Killer Whale and Railway Carriage by Poly by Google; Arcade Machine by J-Toastie; House by burunduk (all CC-BY). Yeti, rock, and the toolshed house by Quaternius, skull candle and grave by Kay Lousberg (CC0). Okapi and Swiss Guard made with Copilot and Meshy.'
 	},
 	appstore: {
 		title: 'App Store',

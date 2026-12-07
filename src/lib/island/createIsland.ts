@@ -1355,7 +1355,24 @@ export async function createIsland(
 		g.add(wr);
 		box(wr, 0.09, 0.8, 0.03, steel, 0, 0, 0);
 		add(wr, new THREE.TorusGeometry(0.1, 0.035, 5, 10), steel, 0, 0.45, 0);
+		const shell = g.children.slice();
 		register('toolshed', g, 0, 2.7, 0);
+		// authored house (Quaternius, CC0). Door faces +z, which faceTo already aims at the plaza. The box shed stays if this fails to load.
+		loadModel('/island/toolshed.glb')
+			.then((m) => {
+				const b = new THREE.Box3().setFromObject(m);
+				const c = b.getCenter(new THREE.Vector3());
+				m.position.set(-c.x, -b.min.y, -c.z);
+				const wrap = new THREE.Group();
+				wrap.add(m);
+				wrap.scale.setScalar(1.85); // source is about 1.1 wide, 0.95 tall, 1.2 deep
+				finishModel(wrap);
+				shell.forEach((o) => g.remove(o));
+				g.add(wrap);
+				prep(wrap, byId.toolshed.mats);
+				lastTod = -1;
+			})
+			.catch(() => {});
 		obstacles.push([4.8, 4.2, 1.8]);
 		spoke(4.8, 4.2, 1.3);
 	}
