@@ -21,6 +21,7 @@
 		result,
 		feedback,
 		tone,
+		opener,
 		onvalue,
 		onrun,
 		onhint,
@@ -41,6 +42,7 @@
 		result: ResultTable | null;
 		feedback: string;
 		tone: 'idle' | 'ok' | 'bad';
+		opener: string;
 		onvalue: (value: string) => void;
 		onrun: () => void;
 		onhint: () => void;
@@ -89,7 +91,7 @@
 		</button>
 		<p class="cdb-actions__note">Ctrl+Enter runs the query. Asking the clerk does not count against the case.</p>
 	</div>
-	<WorkFeedback {feedback} {tone} speaker="clerk" />
+	<WorkFeedback {feedback} {tone} {opener} />
 	<ClerkFavor {hints} tier={hintTier} />
 	{#if solved}
 		<p class="cdb-why">{why}</p>

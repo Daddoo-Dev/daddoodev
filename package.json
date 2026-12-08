@@ -14,7 +14,7 @@
 		"test:e2e": "playwright test",
 		"test": "npm run test:e2e",
 		"cryptid:data": "node scripts/generate-cryptid-data.mjs",
-		"cryptid:check": "node scripts/check-cryptid.mjs"
+		"cryptid:check": "node --experimental-strip-types scripts/check-cryptid.mjs"
 	},
 	"devDependencies": {
 		"@eslint/compat": "^1.2.3",

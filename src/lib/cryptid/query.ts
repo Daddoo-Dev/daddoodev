@@ -1,4 +1,4 @@
-import { friendlySqlError } from './gradeSql';
+import { friendlySqlError } from './gradeSql.ts';
 import type { QueryDb, ResultTable, SqlValue } from './types';
 
 export type QueryOutcome = { table: ResultTable; error: null } | { table: null; error: string };

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { nextOpener } from '$lib/cryptid/openers';
 	import type { QueryOutcome } from '$lib/cryptid/query';
 	import type { FieldNotes, ResultTable } from '$lib/cryptid/types';
 	import ResultsTable from './ResultsTable.svelte';
@@ -20,11 +21,13 @@
 
 	let exampleTable = $state<ResultTable | null>(null);
 	let exampleError = $state('');
+	let exampleOpener = $state('');
 
 	function tryExample(sql: string) {
 		const outcome = ontry(sql);
 		exampleTable = outcome.table;
 		exampleError = outcome.error ?? '';
+		exampleOpener = exampleError ? nextOpener() : '';
 	}
 </script>
 
@@ -62,7 +65,7 @@
 		</section>
 	{/each}
 	{#if exampleError}
-		<WorkFeedback feedback={exampleError} tone="bad" speaker="clerk" />
+		<WorkFeedback feedback={exampleError} tone="bad" opener={exampleOpener} />
 	{/if}
 	{#if exampleTable}
 		<p class="cdb-notes__tools">Example result. This is not your answer.</p>

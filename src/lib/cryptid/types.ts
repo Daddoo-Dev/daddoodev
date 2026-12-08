@@ -106,6 +106,8 @@ export type Progress = {
 	cheatOpen: boolean;
 	clerkAsked: string[];
 	evidenceUsed: boolean;
+	/** True only for a run that started with hint tracking, including Start over. */
+	hintsTracked: boolean;
 };
 
 export type YetiMood = 'pleased' | 'confused' | 'unimpressed';

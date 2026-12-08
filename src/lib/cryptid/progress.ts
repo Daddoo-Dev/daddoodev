@@ -1,4 +1,5 @@
 import { levelById, levels } from './case-01';
+import { noHintsStamp as stampFor } from './stamps';
 import type { Progress, ThemeChoice } from './types';
 
 const KEY = 'cdb-progress-v1';
@@ -10,7 +11,8 @@ const emptyProgress = (): Progress => ({
 	notesSeen: [],
 	cheatOpen: true,
 	clerkAsked: [],
-	evidenceUsed: false
+	evidenceUsed: false,
+	hintsTracked: true
 });
 
 function isTheme(value: unknown): value is ThemeChoice {
@@ -29,6 +31,14 @@ function currentIsOpen(current: string, solved: string[]): boolean {
 	const index = levels.findIndex((level) => level.id === current);
 	if (index < 0) return false;
 	return levels.slice(0, index).every((level) => solved.includes(level.id));
+}
+
+/** Hidden on older saves. Earned only when this run recorded hints and none were used. */
+export function noHintsStamp(progress: Progress): 'hidden' | 'earned' | 'open' {
+	return stampFor(
+		progress,
+		levels.map((level) => level.id)
+	);
 }
 
 export function isUnlocked(id: string, solved: string[]): boolean {
@@ -51,6 +61,7 @@ export function loadProgress(): Progress {
 			cheatOpen?: unknown;
 			clerkAsked?: unknown;
 			evidenceUsed?: unknown;
+			hintsTracked?: unknown;
 		};
 		const known = new Set(levels.map((level) => level.id));
 		const solved = Array.isArray(record.solved)
@@ -70,7 +81,8 @@ export function loadProgress(): Progress {
 			? record.clerkAsked.filter((id): id is string => typeof id === 'string' && known.has(id))
 			: [];
 		const evidenceUsed = record.evidenceUsed === true;
-		return { solved, current, theme, notesSeen, cheatOpen, clerkAsked, evidenceUsed };
+		const hintsTracked = record.hintsTracked === true;
+		return { solved, current, theme, notesSeen, cheatOpen, clerkAsked, evidenceUsed, hintsTracked };
 	} catch {
 		return emptyProgress();
 	}

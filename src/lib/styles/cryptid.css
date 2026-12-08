@@ -408,6 +408,7 @@
 	flex-direction: column;
 	justify-content: center;
 	max-width: 28rem;
+	color: var(--cdb-ink, #e8f2e6);
 }
 
 .cdb-boot__line {

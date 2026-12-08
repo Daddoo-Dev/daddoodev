@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { nextOpener } from '$lib/cryptid/openers';
 	import type { QueryOutcome } from '$lib/cryptid/query';
 	import type { ResultTable } from '$lib/cryptid/types';
 	import ResultsTable from './ResultsTable.svelte';
@@ -9,11 +10,13 @@
 	let sql = $state('SELECT * FROM witnesses LIMIT 5');
 	let table = $state<ResultTable | null>(null);
 	let error = $state('');
+	let opener = $state('');
 
 	function run() {
 		const outcome = onrun(sql);
 		table = outcome.table;
 		error = outcome.error ?? '';
+		opener = error ? nextOpener() : '';
 	}
 
 	function onKeydown(event: KeyboardEvent) {
@@ -37,7 +40,7 @@
 	></textarea>
 	<button class="cdb-button" type="button" onclick={run} disabled={!ready}>Check the evidence</button>
 	{#if error}
-		<WorkFeedback feedback={error} tone="bad" speaker="clerk" />
+		<WorkFeedback feedback={error} tone="bad" {opener} />
 	{/if}
 	{#if table}
 		<ResultsTable table={table} caption="Evidence" />

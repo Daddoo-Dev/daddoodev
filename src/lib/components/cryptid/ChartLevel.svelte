@@ -18,6 +18,7 @@
 		ready,
 		feedback,
 		tone,
+		opener,
 		onchoice,
 		onhint,
 		onnotes,
@@ -34,6 +35,7 @@
 		ready: boolean;
 		feedback: string;
 		tone: 'idle' | 'ok' | 'bad';
+		opener: string;
 		onchoice: (choice: ChartChoice) => void;
 		onhint: () => void;
 		onnotes: (open: boolean) => void;
@@ -168,7 +170,7 @@
 		</button>
 		<p class="cdb-actions__note">Asking the clerk does not count against the case.</p>
 	</div>
-	<WorkFeedback {feedback} {tone} speaker="yeti" />
+	<WorkFeedback {feedback} {tone} {opener} />
 	<ClerkFavor hints={level.hints} tier={hintTier} />
 	{#if whyVisible}
 		<p class="cdb-why">{level.why}</p>

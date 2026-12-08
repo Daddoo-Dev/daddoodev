@@ -5,7 +5,8 @@
 	import { clauses } from '$lib/cryptid/clauses';
 	import { getDatabase, openCase } from '$lib/cryptid/engine';
 	import { compareResults } from '$lib/cryptid/gradeSql';
-	import { clearProgress, isUnlocked, loadProgress, saveProgress } from '$lib/cryptid/progress';
+	import { nextOpener } from '$lib/cryptid/openers';
+	import { clearProgress, isUnlocked, loadProgress, noHintsStamp, saveProgress } from '$lib/cryptid/progress';
 	import { executeSelect, type QueryOutcome } from '$lib/cryptid/query';
 	import type {
 		ChartChoice,
@@ -29,7 +30,8 @@
 		notesSeen: [],
 		cheatOpen: true,
 		clerkAsked: [],
-		evidenceUsed: false
+		evidenceUsed: false,
+		hintsTracked: false
 	});
 	let ready = $state(false);
 	let loadError = $state('');
@@ -38,6 +40,7 @@
 	let notesOpen = $state(true);
 	let feedback = $state('');
 	let tone = $state<'idle' | 'ok' | 'bad'>('idle');
+	let opener = $state('');
 	let query = $state(levels[0].kind === 'sql' ? levels[0].starter : '');
 	let result = $state<ResultTable | null>(null);
 	let schema = $state<SchemaTable[]>([]);
@@ -61,7 +64,7 @@
 		}))
 	);
 	let caseSolved = $derived(levels.every((level) => progress.solved.includes(level.id)));
-	let cleanSolve = $derived(caseSolved && progress.clerkAsked.length === 0);
+	let noHints = $derived(noHintsStamp(progress));
 
 	function markNotesSeen(id: string) {
 		if (progress.notesSeen.includes(id)) return;
@@ -134,6 +137,12 @@
 		return runFree(sql);
 	}
 
+	function say(message: string, bad: boolean) {
+		feedback = message;
+		tone = bad ? 'bad' : 'ok';
+		if (bad) opener = nextOpener();
+	}
+
 	async function revealFeedback() {
 		await tick();
 		document.querySelector('.cdb-work > .cdb-feedback')?.scrollIntoView({ block: 'nearest' });
@@ -176,8 +185,7 @@
 		const player = executeSelect(getDatabase(), query);
 		if (player.error || !player.table) {
 			result = null;
-			feedback = player.error ?? 'That did not run.';
-			tone = 'bad';
+			say(player.error ?? 'That did not run.', true);
 			running = false;
 			await revealFeedback();
 			return;
@@ -185,20 +193,17 @@
 		result = player.table;
 		const reference = executeSelect(getDatabase(), current.reference);
 		if (reference.error || !reference.table) {
-			feedback = 'The answer key failed. That is a bug in the case, not in your query.';
-			tone = 'bad';
+			say('The answer key failed. That is a bug in the case, not in your query.', true);
 			running = false;
 			await revealFeedback();
 			return;
 		}
 		const grade = compareResults(player.table, reference.table, current.orderMatters, query);
 		if (grade.ok) {
-			feedback = 'That matches.';
-			tone = 'ok';
+			say('That matches.', false);
 			markSolved(current.id);
 		} else {
-			feedback = grade.message;
-			tone = 'bad';
+			say(grade.message, true);
 		}
 		running = false;
 		await revealFeedback();
@@ -210,8 +215,7 @@
 	}
 
 	async function onChartResult(outcome: { ok: boolean; message: string }) {
-		feedback = outcome.message;
-		tone = outcome.ok ? 'ok' : 'bad';
+		say(outcome.message, !outcome.ok);
 		if (outcome.ok) markSolved(current.id);
 		await revealFeedback();
 	}
@@ -278,7 +282,9 @@
 				</div>
 				<ul class="cdb-stamps" aria-label="Case file stamps">
 					<li class={{ 'is-stamped': caseSolved }}>Case solved</li>
-					<li class={{ 'is-stamped': cleanSolve }}>Solved with no hints</li>
+					{#if noHints !== 'hidden'}
+						<li class={{ 'is-stamped': noHints === 'earned' }}>Solved with no hints</li>
+					{/if}
 					<li class={{ 'is-stamped': progress.evidenceUsed }}>Used the Evidence Room</li>
 				</ul>
 				<nav aria-label="Levels">
@@ -328,6 +334,7 @@
 						{result}
 						{feedback}
 						{tone}
+						{opener}
 						onvalue={rememberQuery}
 						onrun={runSql}
 						onhint={nextHint}
@@ -346,6 +353,7 @@
 						{ready}
 						{feedback}
 						{tone}
+						{opener}
 						onchoice={rememberChart}
 						onhint={nextHint}
 						onnotes={setNotesOpen}
