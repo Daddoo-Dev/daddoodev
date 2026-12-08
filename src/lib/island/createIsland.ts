@@ -2769,28 +2769,6 @@ export async function createIsland(
 			})
 			.catch(() => {});
 	}
-	// Dive bell hanging from a chain under the island
-	{
-		const g = new THREE.Group();
-		g.position.set(-3.2, -2.4, 2.8);
-		world.add(g);
-		cyl(g, 0.02, 0.02, 1.6, 4, M(0x59638f), 0, 1.0, 0);
-		const bell = new THREE.Group();
-		g.add(bell);
-		const brass = M(0xc9a24a, { metalness: 0.7, roughness: 0.35 });
-		add(bell, new THREE.SphereGeometry(0.5, 14, 10), brass, 0, 0, 0);
-		[0.7, 0, -0.7].forEach((a) => ball(bell, 0.12, G(0xbfe8ff, 0x62f0e0, 0.5, 2.2), Math.sin(a) * 0.46, 0.08, Math.cos(a) * 0.46, 0));
-		cyl(bell, 0.5, 0.5, 0.08, 14, brass, 0, -0.36, 0);
-		const bl = new THREE.PointLight(0x62f0e0, 0, 4, 2);
-		bl.position.y = -0.2;
-		bell.add(bl);
-		nl(bl, 0, 1.8);
-		tick.push((_dt, t) => {
-			bell.rotation.z = Math.sin(t * 0.9) * 0.1;
-			bell.position.y = Math.sin(t * 1.2) * 0.06;
-		});
-		registerFind('diver', g, 0.8, 0.0);
-	}
 	// Geode cave tucked into the rock
 	{
 		const g = new THREE.Group();

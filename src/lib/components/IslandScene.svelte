@@ -108,7 +108,10 @@
 		try {
 			const raw = localStorage.getItem(FOUND_STORAGE_KEY);
 			const parsed: unknown = raw ? JSON.parse(raw) : [];
-			return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+			if (!Array.isArray(parsed)) return [];
+			const ids = parsed.filter((x): x is string => typeof x === 'string' && FIND_IDS.includes(x));
+			if (ids.length !== parsed.length) saveFound(ids);
+			return ids;
 		} catch {
 			return [];
 		}

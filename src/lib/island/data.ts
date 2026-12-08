@@ -137,10 +137,6 @@ const FIND_DATA: Record<string, { title: string; blurb: string }> = {
 		title: 'Sky Whale',
 		blurb: "The marine biologist I wanted to be when I was young. I still don't know what I want to be when I grow up."
 	},
-	diver: {
-		title: 'Dive Bell',
-		blurb: 'San Diego kid, scuba diver. Some of the best things are found by looking down.'
-	},
 	geode: {
 		title: 'Hidden Geode',
 		blurb: 'A cave tucked under the rock, glowing quietly. Not everything worth finding is on top.'
