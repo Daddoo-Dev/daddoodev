@@ -45,6 +45,10 @@ export type SqlLevel = {
 	starter: string;
 	orderMatters: boolean;
 	reference: string;
+	/** Top-N grading: same rows, biggest count first, ties may swap. */
+	grade?: 'top';
+	/** Field Notebook card opened by the clerk's second favor. */
+	cardId?: string;
 };
 
 export type ChartMark = 'line' | 'bar' | 'dot';
@@ -79,7 +83,39 @@ export type ChartLevel = {
 	wrongMark: Record<ChartMark, string>;
 };
 
-export type Level = SqlLevel | ChartLevel;
+export type CasePin = {
+	id: string;
+	caseId: string;
+	levelId: string;
+	sql: string;
+	columns: string[];
+	values: SqlValue[][];
+};
+
+export type AccuseSlot = {
+	id: string;
+	label: string;
+	choices: { id: string; label: string }[];
+	correct: string;
+	lines: Record<string, string>;
+	fallback: string;
+	pinHint: string;
+	backedBy: (pins: CasePin[]) => boolean;
+};
+
+export type AccuseLevel = {
+	id: string;
+	kind: 'accuse';
+	title: string;
+	brief: string;
+	task: string;
+	why: string;
+	closedLine: string;
+	lesson: string;
+	slots: AccuseSlot[];
+};
+
+export type Level = SqlLevel | ChartLevel | AccuseLevel;
 
 export type ChartRow = Record<string, SqlValue>;
 

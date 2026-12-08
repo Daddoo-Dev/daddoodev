@@ -98,6 +98,56 @@ export function compareResults(
 	return { ok: false, message: firstRowDiff(player.values, reference.values) };
 }
 
+/** Same rows as the reference. The first row is fixed. Tied rows may swap. */
+export function compareTop(player: ResultTable, reference: ResultTable, sql = ''): Grade {
+	if (player.columns.length !== reference.columns.length) {
+		return {
+			ok: false,
+			message: `Expected ${reference.columns.length} columns and got ${player.columns.length}.`
+		};
+	}
+	if (player.values.length !== reference.values.length) {
+		if (player.values.length === 1 && reference.values.length > 1 && countedWithoutGroup(sql)) {
+			return {
+				ok: false,
+				message:
+					'One row usually means you counted everything at once. GROUP BY splits it into piles first.'
+			};
+		}
+		return {
+			ok: false,
+			message: `Expected ${reference.values.length} rows and got ${player.values.length}.`
+		};
+	}
+	if (!sameMultiset(player.values, reference.values)) {
+		return { ok: false, message: 'Those are not the five biggest counts.' };
+	}
+	if (rowKey(player.values[0] ?? []) !== rowKey(reference.values[0] ?? [])) {
+		return {
+			ok: false,
+			message: 'The biggest count has to be the first row. Sort the counts from high to low.'
+		};
+	}
+	for (let index = 1; index < player.values.length; index += 1) {
+		const previous = Number(cellKey(player.values[index - 1]?.[1] ?? null));
+		const current = Number(cellKey(player.values[index]?.[1] ?? null));
+		if (!(previous >= current)) {
+			return {
+				ok: false,
+				message: 'The biggest count has to be the first row. Sort the counts from high to low.'
+			};
+		}
+	}
+	return { ok: true };
+}
+
+export const HAVING_COACHING =
+	"WHERE filters rows before they're grouped. You need to filter the groups.";
+
+export function wantsHavingCard(message: string): boolean {
+	return message.startsWith(HAVING_COACHING);
+}
+
 /** Drop strings and line comments so keyword checks do not match quoted text. */
 export function sqlSkeleton(sql: string): string {
 	let out = '';
@@ -123,6 +173,12 @@ export function sqlSkeleton(sql: string): string {
 		out += character;
 	}
 	return out;
+}
+
+function whereUsesAggregate(bare: string): boolean {
+	const where = bare.match(/\bwhere\b([\s\S]*?)(\bgroup\b|\border\b|\bhaving\b|\blimit\b|$)/i);
+	if (!where) return false;
+	return /\b(count|sum|avg|min|max)\s*\(/i.test(where[1] ?? '');
 }
 
 function countedWithoutGroup(sql: string): boolean {
@@ -159,6 +215,9 @@ export function friendlySqlError(error: unknown, sql: string): string {
 	}
 	if (/,\s*from\b/i.test(bare)) {
 		return 'There is a comma before FROM. The last column in SELECT does not get one.';
+	}
+	if (whereUsesAggregate(bare) && /aggregate/i.test(raw)) {
+		return HAVING_COACHING;
 	}
 	let message = raw;
 	const missingColumn = raw.match(/no such column:\s*(\S+)/i);

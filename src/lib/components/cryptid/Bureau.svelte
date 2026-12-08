@@ -1,31 +1,65 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import { caseIntro, caseTitle, levelById, levels } from '$lib/cryptid/case-01';
 	import { readChartRows, readSchema } from '$lib/cryptid/caseData';
-	import { clauses } from '$lib/cryptid/clauses';
+	import type { Desk } from '$lib/cryptid/cases';
 	import { getDatabase, openCase } from '$lib/cryptid/engine';
-	import { compareResults } from '$lib/cryptid/gradeSql';
+	import { compareResults, compareTop, wantsHavingCard } from '$lib/cryptid/gradeSql';
+	import type { NotebookCard } from '$lib/cryptid/notebook';
 	import { nextOpener } from '$lib/cryptid/openers';
-	import { clearProgress, isUnlocked, loadProgress, noHintsStamp, saveProgress } from '$lib/cryptid/progress';
+	import {
+		clearProgress,
+		isUnlocked,
+		loadProgress,
+		noHintsStamp,
+		saveProgress
+	} from '$lib/cryptid/progress';
 	import { executeSelect, type QueryOutcome } from '$lib/cryptid/query';
 	import type {
+		CasePin,
 		ChartChoice,
 		ChartRow,
 		Progress,
 		ResultTable,
 		SchemaTable,
+		ThemeChoice,
 		YetiMood
 	} from '$lib/cryptid/types';
+	import Accusation from './Accusation.svelte';
 	import ChartLevel from './ChartLevel.svelte';
+	import Notebook from './Notebook.svelte';
 	import SchemaViewer from './SchemaViewer.svelte';
 	import SqlLevel from './SqlLevel.svelte';
 	import Yeti from './Yeti.svelte';
 
 	const blankChart = (): ChartChoice => ({ mark: 'line', x: '', y: '', series: '' });
 
+	let {
+		desk,
+		theme,
+		pins,
+		cards,
+		notebookSeen,
+		onback,
+		ontheme,
+		onpins,
+		onseen,
+		onprogress
+	}: {
+		desk: Desk;
+		theme: ThemeChoice;
+		pins: CasePin[];
+		cards: NotebookCard[];
+		notebookSeen: string[];
+		onback: () => void;
+		ontheme: (theme: ThemeChoice) => void;
+		onpins: (pins: CasePin[]) => void;
+		onseen: (ids: string[]) => void;
+		onprogress: () => void;
+	} = $props();
+
 	let progress = $state<Progress>({
 		solved: [],
-		current: levels[0].id,
+		current: '',
 		theme: 'system',
 		notesSeen: [],
 		cheatOpen: true,
@@ -41,33 +75,45 @@
 	let feedback = $state('');
 	let tone = $state<'idle' | 'ok' | 'bad'>('idle');
 	let opener = $state('');
-	let query = $state(levels[0].kind === 'sql' ? levels[0].starter : '');
+	let query = $state('');
 	let result = $state<ResultTable | null>(null);
 	let schema = $state<SchemaTable[]>([]);
 	let chartRows = $state<ChartRow[]>([]);
 	let chartChoice = $state<ChartChoice>(blankChart());
 	let drafts = $state<Record<string, string>>({});
 	let chartDrafts = $state<Record<string, ChartChoice>>({});
+	let notebookOpen = $state(false);
 
 	let current = $derived(levelById(progress.current));
 	let mood: YetiMood = $derived(
 		tone === 'ok' ? 'pleased' : tone === 'bad' ? 'confused' : 'unimpressed'
 	);
 	let nextLevel = $derived.by(() => {
-		const index = levels.findIndex((level) => level.id === current.id);
-		return levels[index + 1];
+		const index = desk.levels.findIndex((level) => level.id === current.id);
+		return desk.levels[index + 1];
 	});
 	let filing = $derived(
-		clauses.map((clause) => ({
+		desk.clauses.map((clause) => ({
 			...clause,
-			learned: isUnlocked(clause.levelId, progress.solved)
+			learned: isUnlocked(clause.levelId, progress.solved, desk.levels)
 		}))
 	);
-	let caseSolved = $derived(levels.every((level) => progress.solved.includes(level.id)));
-	let noHints = $derived(noHintsStamp(progress));
+	let caseSolved = $derived(desk.levels.every((level) => progress.solved.includes(level.id)));
+	let noHints = $derived(noHintsStamp(progress, desk.levels));
+	let casePins = $derived(pins.filter((pin) => pin.caseId === desk.id));
+	let badge = $derived(cards.filter((card) => !notebookSeen.includes(card.id)).length);
+
+	function levelById(id: string) {
+		return desk.levels.find((level) => level.id === id) ?? desk.levels[0];
+	}
+
+	function persist() {
+		saveProgress(progress, desk.storageKey);
+		onprogress();
+	}
 
 	function markNotesSeen(id: string) {
-		if (progress.notesSeen.includes(id)) return;
+		if (!id || progress.notesSeen.includes(id)) return;
 		progress.notesSeen = [...progress.notesSeen, id];
 	}
 
@@ -88,10 +134,11 @@
 			chartChoice = chartDrafts[id] ?? blankChart();
 			if (ready) chartRows = readChartRows(level);
 		}
+		if (level.kind === 'accuse') result = null;
 	}
 
 	function selectLevel(id: string) {
-		if (!isUnlocked(id, progress.solved)) return;
+		if (!isUnlocked(id, progress.solved, desk.levels)) return;
 		if (id !== progress.current) markNotesSeen(progress.current);
 		progress.current = id;
 		hintTier = 0;
@@ -100,28 +147,51 @@
 		tone = 'idle';
 		result = null;
 		showLevel(id);
-		saveProgress(progress);
+		persist();
 	}
 
 	function setNotesOpen(open: boolean) {
 		notesOpen = open;
 		if (!open) {
 			markNotesSeen(current.id);
-			saveProgress(progress);
+			persist();
 		}
 	}
 
 	function toggleCheat() {
 		progress.cheatOpen = !progress.cheatOpen;
-		saveProgress(progress);
+		persist();
+	}
+
+	function rememberCard(id: string) {
+		if (!id || notebookSeen.includes(id)) return;
+		onseen([...notebookSeen, id]);
+	}
+
+	function showNotebook() {
+		notebookOpen = true;
+		const next = [...new Set([...notebookSeen, ...cards.map((card) => card.id)])];
+		if (next.length !== notebookSeen.length) onseen(next);
+	}
+
+	async function showCard(id: string) {
+		notebookOpen = true;
+		rememberCard(id);
+		await tick();
+		document.getElementById(`cdb-card-${id}`)?.scrollIntoView({ block: 'nearest' });
 	}
 
 	function nextHint() {
-		if (hintTier === 0 && !progress.solved.includes(current.id) && !progress.clerkAsked.includes(current.id)) {
+		if (
+			hintTier === 0 &&
+			!progress.solved.includes(current.id) &&
+			!progress.clerkAsked.includes(current.id)
+		) {
 			progress.clerkAsked = [...progress.clerkAsked, current.id];
-			saveProgress(progress);
+			persist();
 		}
 		hintTier = Math.min(3, hintTier + 1);
+		if (hintTier === 2 && current.kind === 'sql' && current.cardId) showCard(current.cardId);
 	}
 
 	function runFree(sql: string): QueryOutcome {
@@ -132,7 +202,7 @@
 	function runEvidence(sql: string): QueryOutcome {
 		if (!progress.evidenceUsed) {
 			progress.evidenceUsed = true;
-			saveProgress(progress);
+			persist();
 		}
 		return runFree(sql);
 	}
@@ -141,6 +211,7 @@
 		feedback = message;
 		tone = bad ? 'bad' : 'ok';
 		if (bad) opener = nextOpener();
+		if (bad && wantsHavingCard(message)) showCard('having');
 	}
 
 	async function revealFeedback() {
@@ -151,23 +222,24 @@
 	function markSolved(id: string) {
 		if (progress.solved.includes(id)) return;
 		progress.solved = [...progress.solved, id];
-		saveProgress(progress);
+		persist();
 	}
 
 	function toggleTheme() {
 		const resolved =
-			progress.theme === 'system'
+			theme === 'system'
 				? window.matchMedia('(prefers-color-scheme: light)').matches
 					? 'light'
 					: 'dark'
-				: progress.theme;
-		progress.theme = resolved === 'dark' ? 'light' : 'dark';
-		saveProgress(progress);
+				: theme;
+		const next = resolved === 'dark' ? 'light' : 'dark';
+		progress.theme = next;
+		persist();
+		ontheme(next);
 	}
 
 	function reset() {
-		const theme = progress.theme;
-		progress = clearProgress(theme);
+		progress = clearProgress(theme, desk.storageKey, desk.levels);
 		drafts = {};
 		chartDrafts = {};
 		hintTier = 0;
@@ -177,6 +249,26 @@
 		result = null;
 		chartChoice = blankChart();
 		showLevel(progress.current);
+		onprogress();
+	}
+
+	function pinResult() {
+		if (!result || current.kind !== 'sql') return;
+		onpins([
+			...pins,
+			{
+				id: `${desk.id}-${current.id}-${Date.now()}`,
+				caseId: desk.id,
+				levelId: current.id,
+				sql: query,
+				columns: result.columns,
+				values: result.values
+			}
+		]);
+	}
+
+	function removePin(id: string) {
+		onpins(pins.filter((pin) => pin.id !== id));
 	}
 
 	async function runSql() {
@@ -198,7 +290,10 @@
 			await revealFeedback();
 			return;
 		}
-		const grade = compareResults(player.table, reference.table, current.orderMatters, query);
+		const grade =
+			current.grade === 'top'
+				? compareTop(player.table, reference.table, query)
+				: compareResults(player.table, reference.table, current.orderMatters, query);
 		if (grade.ok) {
 			say('That matches.', false);
 			markSolved(current.id);
@@ -221,14 +316,18 @@
 	}
 
 	onMount(() => {
-		progress = loadProgress();
+		progress = loadProgress(desk.storageKey, desk.levels);
+		if (progress.theme !== theme) {
+			progress.theme = theme;
+			saveProgress(progress, desk.storageKey);
+		}
 		notesOpen = !progress.notesSeen.includes(progress.current);
 		showLevel(progress.current);
 		let cancel = false;
-		openCase()
+		openCase(desk.sqlFile)
 			.then(() => {
 				if (cancel) return;
-				schema = readSchema();
+				schema = readSchema(desk.blurbs);
 				const level = levelById(progress.current);
 				if (level.kind === 'chart') chartRows = readChartRows(level);
 				ready = true;
@@ -244,11 +343,11 @@
 	});
 </script>
 
-<div class="cdb" data-theme={progress.theme === 'system' ? undefined : progress.theme}>
+<div class="cdb" data-theme={theme === 'system' ? undefined : theme}>
 	{#if !ready}
 		<div class="cdb-boot">
 			<p class="cdb-kicker">Cryptid Data Bureau</p>
-			<h1>{caseTitle}</h1>
+			<h1>{desk.title}</h1>
 			{#if loadError}
 				<p class="cdb-feedback is-bad" role="status">{loadError}</p>
 			{:else}
@@ -256,22 +355,31 @@
 			{/if}
 		</div>
 	{:else}
-	<header class="cdb-top">
-		<div>
-			<p class="cdb-kicker">Cryptid Data Bureau</p>
-			<h1>{caseTitle}</h1>
-			<p class="cdb-intro">{caseIntro}</p>
-		</div>
-		<div class="cdb-top__actions">
-			<a class="cdb-button cdb-button--quiet" href="/#lab">Back to the lab</a>
-			<button class="cdb-button cdb-button--quiet" type="button" onclick={toggleTheme}>
-				Toggle theme
-			</button>
-			<button class="cdb-button cdb-button--quiet" type="button" onclick={reset}>Start over</button>
-		</div>
-	</header>
+		<header class="cdb-top">
+			<div>
+				<p class="cdb-kicker">Cryptid Data Bureau</p>
+				<h1>{desk.title}</h1>
+				<p class="cdb-intro">{desk.intro}</p>
+			</div>
+			<div class="cdb-top__actions">
+				<button class="cdb-button cdb-button--quiet" type="button" onclick={onback}
+					>Case board</button
+				>
+				<button class="cdb-button cdb-button--quiet" type="button" onclick={showNotebook}>
+					Field Notebook
+					{#if badge > 0}<span class="cdb-badge">{badge}</span>{/if}
+				</button>
+				<a class="cdb-button cdb-button--quiet" href="/#lab">Back to the lab</a>
+				<button class="cdb-button cdb-button--quiet" type="button" onclick={toggleTheme}>
+					Toggle theme
+				</button>
+				<button class="cdb-button cdb-button--quiet" type="button" onclick={reset}
+					>Start over</button
+				>
+			</div>
+		</header>
 
-	<div class="cdb-layout">
+		<div class="cdb-layout">
 			<div class="cdb-side">
 				<div class="cdb-brief">
 					<Yeti {mood} />
@@ -287,10 +395,29 @@
 					{/if}
 					<li class={{ 'is-stamped': progress.evidenceUsed }}>Used the Evidence Room</li>
 				</ul>
+				<h2>Case file</h2>
+				{#if casePins.length === 0}
+					<p class="cdb-intro">Pin a result when it belongs in the accusation.</p>
+				{:else}
+					<ul class="cdb-pins">
+						{#each casePins as pin (pin.id)}
+							<li class="cdb-pin">
+								<p>{pin.values.length} rows · {pin.columns.join(', ')}</p>
+								<button
+									class="cdb-button cdb-button--quiet"
+									type="button"
+									onclick={() => removePin(pin.id)}
+								>
+									Remove
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
 				<nav aria-label="Levels">
 					<ol class="cdb-levels">
-						{#each levels as level (level.id)}
-							{@const unlocked = isUnlocked(level.id, progress.solved)}
+						{#each desk.levels as level (level.id)}
+							{@const unlocked = isUnlocked(level.id, progress.solved, desk.levels)}
 							{@const solved = progress.solved.includes(level.id)}
 							<li>
 								<button
@@ -317,6 +444,9 @@
 			</div>
 
 			<div class="cdb-main">
+				{#if notebookOpen}
+					<Notebook {cards} onclose={() => (notebookOpen = false)} />
+				{/if}
 				<h2 class="cdb-task-title">{current.title}</h2>
 				<p class="cdb-task">{current.task}</p>
 				{#if current.kind === 'sql'}
@@ -335,14 +465,17 @@
 						{feedback}
 						{tone}
 						{opener}
+						cardId={current.cardId ?? ''}
 						onvalue={rememberQuery}
 						onrun={runSql}
 						onhint={nextHint}
 						onnotes={setNotesOpen}
 						ontry={runFree}
 						onevidence={runEvidence}
+						onpin={pinResult}
+						oncard={() => current.kind === 'sql' && current.cardId && showCard(current.cardId)}
 					/>
-				{:else}
+				{:else if current.kind === 'chart'}
 					<ChartLevel
 						level={current}
 						rows={chartRows}
@@ -360,6 +493,13 @@
 						ontry={runFree}
 						onevidence={runEvidence}
 						onresult={onChartResult}
+					/>
+				{:else}
+					<Accusation
+						level={current}
+						pins={casePins}
+						solved={progress.solved.includes(current.id)}
+						onfile={() => markSolved(current.id)}
 					/>
 				{/if}
 				{#if progress.solved.includes(current.id) && nextLevel}
@@ -379,6 +519,6 @@
 				cheatOpen={progress.cheatOpen}
 				oncheat={toggleCheat}
 			/>
-	</div>
+		</div>
 	{/if}
 </div>

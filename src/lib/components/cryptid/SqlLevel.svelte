@@ -27,7 +27,10 @@
 		onhint,
 		onnotes,
 		ontry,
-		onevidence
+		onevidence,
+		onpin,
+		oncard,
+		cardId = ''
 	}: {
 		levelId: string;
 		value: string;
@@ -49,6 +52,9 @@
 		onnotes: (open: boolean) => void;
 		ontry: (sql: string) => QueryOutcome;
 		onevidence: (sql: string) => QueryOutcome;
+		onpin?: () => void;
+		oncard?: () => void;
+		cardId?: string;
 	} = $props();
 
 	let scratchOpen = $state(false);
@@ -89,10 +95,17 @@
 		>
 			{scratchOpen ? 'Leave the Evidence Room' : 'The Evidence Room'}
 		</button>
-		<p class="cdb-actions__note">Ctrl+Enter runs the query. Asking the clerk does not count against the case.</p>
+		<p class="cdb-actions__note">
+			Ctrl+Enter runs the query. Asking the clerk does not count against the case.
+		</p>
 	</div>
 	<WorkFeedback {feedback} {tone} {opener} />
 	<ClerkFavor {hints} tier={hintTier} />
+	{#if cardId && hintTier >= 2 && oncard}
+		<button class="cdb-button cdb-button--quiet" type="button" onclick={oncard}>
+			Open that Field Notebook card
+		</button>
+	{/if}
 	{#if solved}
 		<p class="cdb-why">{why}</p>
 	{/if}
@@ -100,6 +113,11 @@
 		<ScratchPad {ready} onrun={onevidence} />
 	{/if}
 	{#if result}
+		{#if onpin}
+			<button class="cdb-button cdb-button--quiet" type="button" onclick={onpin}
+				>Pin to case file</button
+			>
+		{/if}
 		<ResultsTable table={result} />
 	{/if}
 </div>

@@ -10,7 +10,8 @@ const blurbs: Record<string, string> = {
 	cryptid_counts: 'Sightings per cryptid. The clerk already counted them.'
 };
 
-export function readSchema(): SchemaTable[] {
+export function readSchema(extra: Record<string, string> = {}): SchemaTable[] {
+	const labels = { ...blurbs, ...extra };
 	const db = getDatabase();
 	const listed = executeSelect(
 		db,
@@ -31,7 +32,7 @@ export function readSchema(): SchemaTable[] {
 			{
 				name,
 				kind,
-				blurb: blurbs[name] ?? '',
+				blurb: labels[name] ?? '',
 				columns,
 				sample: sample.table ?? { columns: columns.map((column) => column.name), values: [] }
 			}

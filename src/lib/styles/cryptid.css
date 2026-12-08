@@ -78,6 +78,7 @@
 .cdb-top {
 	justify-content: space-between;
 	align-items: flex-start;
+	flex-wrap: wrap;
 	margin-bottom: 1.25rem;
 }
 
@@ -246,7 +247,8 @@
 }
 
 .cdb-editor,
-.cdb-fields select {
+.cdb-fields select,
+.cdb-slots select {
 	width: 100%;
 	font: inherit;
 	color: var(--cdb-ink);
@@ -615,5 +617,77 @@
 		width: 16rem;
 		flex: 0 0 16rem;
 		order: 3;
+	}
+}
+
+.cdb-board {
+	list-style: none;
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 0.75rem;
+	margin: 0;
+	padding: 0;
+}
+
+.cdb-folder,
+.cdb-pin {
+	background: var(--cdb-paper);
+	border: 1px solid var(--cdb-line);
+	border-radius: 0.75rem;
+	padding: 0.9rem;
+}
+
+.cdb-folder .cdb-button,
+.cdb-pin .cdb-button,
+.cdb-slots .cdb-button,
+.cdb-notebook .cdb-button {
+	margin-top: 0.6rem;
+}
+
+.cdb-pins {
+	list-style: none;
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	margin: 0 0 0.75rem;
+	padding: 0;
+}
+
+.cdb-pin p {
+	margin: 0;
+	color: var(--cdb-muted);
+}
+
+.cdb-notebook {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.cdb-slots {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.cdb-slots label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.cdb-badge {
+	display: inline-block;
+	margin-left: 0.35rem;
+	padding: 0 0.35rem;
+	border-radius: 999px;
+	background: var(--cdb-paper);
+	color: var(--cdb-accent);
+	font-size: 0.75rem;
+}
+
+@media (min-width: 960px) {
+	.cdb-board {
+		grid-template-columns: 1fr 1fr;
 	}
 }
