@@ -2,6 +2,7 @@
 	import type { QueryOutcome } from '$lib/cryptid/query';
 	import type { ResultTable } from '$lib/cryptid/types';
 	import ResultsTable from './ResultsTable.svelte';
+	import WorkFeedback from './WorkFeedback.svelte';
 
 	let { ready, onrun }: { ready: boolean; onrun: (sql: string) => QueryOutcome } = $props();
 
@@ -24,8 +25,8 @@
 </script>
 
 <div class="cdb-scratch">
-	<label class="cdb-editor-label" for="cdb-scratch">Scratch</label>
-	<p class="cdb-notes__tools">Any SELECT. Not graded, and it does not count as an attempt.</p>
+	<label class="cdb-editor-label" for="cdb-scratch">The Evidence Room</label>
+	<p class="cdb-notes__tools">Any SELECT. The clerk does not grade it, and it does not count as an attempt.</p>
 	<textarea
 		id="cdb-scratch"
 		class="cdb-editor cdb-editor--scratch"
@@ -34,11 +35,11 @@
 		bind:value={sql}
 		onkeydown={onKeydown}
 	></textarea>
-	<button class="cdb-button" type="button" onclick={run} disabled={!ready}>Run scratch</button>
+	<button class="cdb-button" type="button" onclick={run} disabled={!ready}>Check the evidence</button>
 	{#if error}
-		<p class="cdb-feedback is-bad" role="status">{error}</p>
+		<WorkFeedback feedback={error} tone="bad" speaker="clerk" />
 	{/if}
 	{#if table}
-		<ResultsTable table={table} caption="Scratch results" />
+		<ResultsTable table={table} caption="Evidence" />
 	{/if}
 </div>

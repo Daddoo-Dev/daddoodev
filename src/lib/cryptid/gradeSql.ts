@@ -167,7 +167,7 @@ export function friendlySqlError(error: unknown, sql: string): string {
 		message = 'That table is not in this case. The schema lists the real table names.';
 	} else if (/^(year|month)$/i.test(missingName) && /\bsightings\b/i.test(bare)) {
 		const column = missingName.toLowerCase();
-		message = `sightings has no ${column} column. The ${column} is inside reported_on. Check Field Notes.`;
+		message = `sightings has no ${column} column. The ${column} is inside reported_on. Check the Bureau Handbook.`;
 	} else if (missingColumn) {
 		message = `There is no column named ${missingName}. The schema lists the columns on each table.`;
 	} else if (/no such column/i.test(raw)) {

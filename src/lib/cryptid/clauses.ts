@@ -4,6 +4,8 @@ export type ClauseCard = {
 	levelId: string;
 };
 
+export type FilingSlot = ClauseCard & { learned: boolean };
+
 /** SQL clause order. A clause appears once the level that teaches it is unlocked. */
 export const clauses: ClauseCard[] = [
 	{ name: 'SELECT', text: 'columns you want', levelId: 'l1' },

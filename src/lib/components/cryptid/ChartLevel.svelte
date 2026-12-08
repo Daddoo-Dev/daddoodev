@@ -3,8 +3,10 @@
 	import { gradeChart } from '$lib/cryptid/gradeChart';
 	import type { QueryOutcome } from '$lib/cryptid/query';
 	import type { ChartChoice, ChartLevel, ChartRow } from '$lib/cryptid/types';
+	import ClerkFavor from './ClerkFavor.svelte';
 	import FieldNotesPanel from './FieldNotes.svelte';
 	import ScratchPad from './ScratchPad.svelte';
+	import WorkFeedback from './WorkFeedback.svelte';
 
 	let {
 		level,
@@ -14,10 +16,13 @@
 		hintTier,
 		whyVisible,
 		ready,
+		feedback,
+		tone,
 		onchoice,
 		onhint,
 		onnotes,
 		ontry,
+		onevidence,
 		onresult
 	}: {
 		level: ChartLevel;
@@ -27,10 +32,13 @@
 		hintTier: number;
 		whyVisible: boolean;
 		ready: boolean;
+		feedback: string;
+		tone: 'idle' | 'ok' | 'bad';
 		onchoice: (choice: ChartChoice) => void;
 		onhint: () => void;
 		onnotes: (open: boolean) => void;
 		ontry: (sql: string) => QueryOutcome;
+		onevidence: (sql: string) => QueryOutcome;
 		onresult: (outcome: { ok: boolean; message: string }) => void;
 	} = $props();
 
@@ -149,33 +157,24 @@
 			{drawing ? 'Drawing' : 'Check chart'}
 		</button>
 		<button class="cdb-button cdb-button--quiet" type="button" onclick={onhint}>
-			{hintTier === 0 ? 'Hint' : `Hint ${hintTier}/3`}
+			{hintTier === 0 ? 'Ask the Clerk' : `Favor ${hintTier}/3`}
 		</button>
 		<button
 			class="cdb-button cdb-button--quiet"
 			type="button"
 			onclick={() => (scratchOpen = !scratchOpen)}
 		>
-			{scratchOpen ? 'Hide scratch' : 'Scratch'}
+			{scratchOpen ? 'Leave the Evidence Room' : 'The Evidence Room'}
 		</button>
+		<p class="cdb-actions__note">Asking the clerk does not count against the case.</p>
 	</div>
-	{#if hintTier >= 1}
-		<p class="cdb-note"><span class="cdb-kicker">Hint 1</span> {level.hints.nudge}</p>
-	{/if}
-	{#if hintTier >= 2}
-		<p class="cdb-note"><span class="cdb-kicker">Hint 2</span> {level.hints.pattern}</p>
-	{/if}
-	{#if hintTier >= 3}
-		<div class="cdb-note">
-			<span class="cdb-kicker">Hint 3</span>
-			<pre class="cdb-example__sql">{level.hints.skeleton}</pre>
-		</div>
-	{/if}
+	<WorkFeedback {feedback} {tone} speaker="yeti" />
+	<ClerkFavor hints={level.hints} tier={hintTier} />
 	{#if whyVisible}
 		<p class="cdb-why">{level.why}</p>
 	{/if}
 	<div class="cdb-chart" bind:this={host}></div>
 	{#if scratchOpen}
-		<ScratchPad {ready} onrun={ontry} />
+		<ScratchPad {ready} onrun={onevidence} />
 	{/if}
 </div>

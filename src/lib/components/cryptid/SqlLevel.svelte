@@ -1,9 +1,11 @@
 <script lang="ts">
 	import type { QueryOutcome } from '$lib/cryptid/query';
 	import type { FieldNotes, HintTiers, ResultTable } from '$lib/cryptid/types';
+	import ClerkFavor from './ClerkFavor.svelte';
 	import FieldNotesPanel from './FieldNotes.svelte';
 	import ResultsTable from './ResultsTable.svelte';
 	import ScratchPad from './ScratchPad.svelte';
+	import WorkFeedback from './WorkFeedback.svelte';
 
 	let {
 		levelId,
@@ -17,11 +19,14 @@
 		ready,
 		running,
 		result,
+		feedback,
+		tone,
 		onvalue,
 		onrun,
 		onhint,
 		onnotes,
-		ontry
+		ontry,
+		onevidence
 	}: {
 		levelId: string;
 		value: string;
@@ -34,11 +39,14 @@
 		ready: boolean;
 		running: boolean;
 		result: ResultTable | null;
+		feedback: string;
+		tone: 'idle' | 'ok' | 'bad';
 		onvalue: (value: string) => void;
 		onrun: () => void;
 		onhint: () => void;
 		onnotes: (open: boolean) => void;
 		ontry: (sql: string) => QueryOutcome;
+		onevidence: (sql: string) => QueryOutcome;
 	} = $props();
 
 	let scratchOpen = $state(false);
@@ -70,34 +78,24 @@
 			{running ? 'Running' : 'Run'}
 		</button>
 		<button class="cdb-button cdb-button--quiet" type="button" onclick={onhint}>
-			{hintTier === 0 ? 'Hint' : `Hint ${hintTier}/3`}
+			{hintTier === 0 ? 'Ask the Clerk' : `Favor ${hintTier}/3`}
 		</button>
 		<button
 			class="cdb-button cdb-button--quiet"
 			type="button"
 			onclick={() => (scratchOpen = !scratchOpen)}
 		>
-			{scratchOpen ? 'Hide scratch' : 'Scratch'}
+			{scratchOpen ? 'Leave the Evidence Room' : 'The Evidence Room'}
 		</button>
-		<p class="cdb-actions__note">Ctrl+Enter runs the query.</p>
+		<p class="cdb-actions__note">Ctrl+Enter runs the query. Asking the clerk does not count against the case.</p>
 	</div>
-	{#if hintTier >= 1}
-		<p class="cdb-note"><span class="cdb-kicker">Hint 1</span> {hints.nudge}</p>
-	{/if}
-	{#if hintTier >= 2}
-		<p class="cdb-note"><span class="cdb-kicker">Hint 2</span> {hints.pattern}</p>
-	{/if}
-	{#if hintTier >= 3}
-		<div class="cdb-note">
-			<span class="cdb-kicker">Hint 3</span>
-			<pre class="cdb-example__sql">{hints.skeleton}</pre>
-		</div>
-	{/if}
+	<WorkFeedback {feedback} {tone} speaker="clerk" />
+	<ClerkFavor {hints} tier={hintTier} />
 	{#if solved}
 		<p class="cdb-why">{why}</p>
 	{/if}
 	{#if scratchOpen}
-		<ScratchPad {ready} onrun={ontry} />
+		<ScratchPad {ready} onrun={onevidence} />
 	{/if}
 	{#if result}
 		<ResultsTable table={result} />

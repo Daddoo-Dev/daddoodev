@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { caseIntro, caseTitle, levelById, levels } from '$lib/cryptid/case-01';
 	import { readChartRows, readSchema } from '$lib/cryptid/caseData';
 	import { clauses } from '$lib/cryptid/clauses';
@@ -27,7 +27,9 @@
 		current: levels[0].id,
 		theme: 'system',
 		notesSeen: [],
-		cheatOpen: true
+		cheatOpen: true,
+		clerkAsked: [],
+		evidenceUsed: false
 	});
 	let ready = $state(false);
 	let loadError = $state('');
@@ -52,9 +54,14 @@
 		const index = levels.findIndex((level) => level.id === current.id);
 		return levels[index + 1];
 	});
-	let visibleClauses = $derived(
-		clauses.filter((clause) => isUnlocked(clause.levelId, progress.solved))
+	let filing = $derived(
+		clauses.map((clause) => ({
+			...clause,
+			learned: isUnlocked(clause.levelId, progress.solved)
+		}))
 	);
+	let caseSolved = $derived(levels.every((level) => progress.solved.includes(level.id)));
+	let cleanSolve = $derived(caseSolved && progress.clerkAsked.length === 0);
 
 	function markNotesSeen(id: string) {
 		if (progress.notesSeen.includes(id)) return;
@@ -107,12 +114,29 @@
 	}
 
 	function nextHint() {
+		if (hintTier === 0 && !progress.solved.includes(current.id) && !progress.clerkAsked.includes(current.id)) {
+			progress.clerkAsked = [...progress.clerkAsked, current.id];
+			saveProgress(progress);
+		}
 		hintTier = Math.min(3, hintTier + 1);
 	}
 
 	function runFree(sql: string): QueryOutcome {
 		if (!ready) return { table: null, error: 'The case file is still opening.' };
 		return executeSelect(getDatabase(), sql);
+	}
+
+	function runEvidence(sql: string): QueryOutcome {
+		if (!progress.evidenceUsed) {
+			progress.evidenceUsed = true;
+			saveProgress(progress);
+		}
+		return runFree(sql);
+	}
+
+	async function revealFeedback() {
+		await tick();
+		document.querySelector('.cdb-work > .cdb-feedback')?.scrollIntoView({ block: 'nearest' });
 	}
 
 	function markSolved(id: string) {
@@ -146,7 +170,7 @@
 		showLevel(progress.current);
 	}
 
-	function runSql() {
+	async function runSql() {
 		if (!ready || running || current.kind !== 'sql') return;
 		running = true;
 		const player = executeSelect(getDatabase(), query);
@@ -155,6 +179,7 @@
 			feedback = player.error ?? 'That did not run.';
 			tone = 'bad';
 			running = false;
+			await revealFeedback();
 			return;
 		}
 		result = player.table;
@@ -163,6 +188,7 @@
 			feedback = 'The answer key failed. That is a bug in the case, not in your query.';
 			tone = 'bad';
 			running = false;
+			await revealFeedback();
 			return;
 		}
 		const grade = compareResults(player.table, reference.table, current.orderMatters, query);
@@ -175,6 +201,7 @@
 			tone = 'bad';
 		}
 		running = false;
+		await revealFeedback();
 	}
 
 	function selectNext() {
@@ -182,10 +209,11 @@
 		selectLevel(nextLevel.id);
 	}
 
-	function onChartResult(outcome: { ok: boolean; message: string }) {
+	async function onChartResult(outcome: { ok: boolean; message: string }) {
 		feedback = outcome.message;
 		tone = outcome.ok ? 'ok' : 'bad';
 		if (outcome.ok) markSolved(current.id);
+		await revealFeedback();
 	}
 
 	onMount(() => {
@@ -213,6 +241,17 @@
 </script>
 
 <div class="cdb" data-theme={progress.theme === 'system' ? undefined : progress.theme}>
+	{#if !ready}
+		<div class="cdb-boot">
+			<p class="cdb-kicker">Cryptid Data Bureau</p>
+			<h1>{caseTitle}</h1>
+			{#if loadError}
+				<p class="cdb-feedback is-bad" role="status">{loadError}</p>
+			{:else}
+				<p class="cdb-boot__line">Pulling the file…</p>
+			{/if}
+		</div>
+	{:else}
 	<header class="cdb-top">
 		<div>
 			<p class="cdb-kicker">Cryptid Data Bureau</p>
@@ -228,10 +267,7 @@
 		</div>
 	</header>
 
-	{#if loadError}
-		<p class="cdb-feedback is-bad" role="status">{loadError}</p>
-	{:else}
-		<div class="cdb-layout">
+	<div class="cdb-layout">
 			<div class="cdb-side">
 				<div class="cdb-brief">
 					<Yeti {mood} />
@@ -240,6 +276,11 @@
 						<p>{current.brief}</p>
 					</div>
 				</div>
+				<ul class="cdb-stamps" aria-label="Case file stamps">
+					<li class={{ 'is-stamped': caseSolved }}>Case solved</li>
+					<li class={{ 'is-stamped': cleanSolve }}>Solved with no hints</li>
+					<li class={{ 'is-stamped': progress.evidenceUsed }}>Used the Evidence Room</li>
+				</ul>
 				<nav aria-label="Levels">
 					<ol class="cdb-levels">
 						{#each levels as level (level.id)}
@@ -272,14 +313,6 @@
 			<div class="cdb-main">
 				<h2 class="cdb-task-title">{current.title}</h2>
 				<p class="cdb-task">{current.task}</p>
-				{#if !ready}
-					<p class="cdb-note">Opening the case file.</p>
-				{/if}
-				{#if feedback}
-					<p class={['cdb-feedback', tone === 'ok' ? 'is-ok' : 'is-bad']} role="status">
-						{feedback}
-					</p>
-				{/if}
 				{#if current.kind === 'sql'}
 					<SqlLevel
 						levelId={current.id}
@@ -293,11 +326,14 @@
 						{ready}
 						{running}
 						{result}
+						{feedback}
+						{tone}
 						onvalue={rememberQuery}
 						onrun={runSql}
 						onhint={nextHint}
 						onnotes={setNotesOpen}
 						ontry={runFree}
+						onevidence={runEvidence}
 					/>
 				{:else}
 					<ChartLevel
@@ -308,10 +344,13 @@
 						{hintTier}
 						whyVisible={progress.solved.includes(current.id)}
 						{ready}
+						{feedback}
+						{tone}
 						onchoice={rememberChart}
 						onhint={nextHint}
 						onnotes={setNotesOpen}
 						ontry={runFree}
+						onevidence={runEvidence}
 						onresult={onChartResult}
 					/>
 				{/if}
@@ -328,10 +367,10 @@
 
 			<SchemaViewer
 				tables={schema}
-				clauses={visibleClauses}
+				clauses={filing}
 				cheatOpen={progress.cheatOpen}
 				oncheat={toggleCheat}
 			/>
-		</div>
+	</div>
 	{/if}
 </div>

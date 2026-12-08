@@ -104,6 +104,8 @@ export type Progress = {
 	theme: ThemeChoice;
 	notesSeen: string[];
 	cheatOpen: boolean;
+	clerkAsked: string[];
+	evidenceUsed: boolean;
 };
 
 export type YetiMood = 'pleased' | 'confused' | 'unimpressed';

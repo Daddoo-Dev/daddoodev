@@ -2,6 +2,7 @@
 	import type { QueryOutcome } from '$lib/cryptid/query';
 	import type { FieldNotes, ResultTable } from '$lib/cryptid/types';
 	import ResultsTable from './ResultsTable.svelte';
+	import WorkFeedback from './WorkFeedback.svelte';
 
 	let {
 		notes,
@@ -35,13 +36,14 @@
 		if (next !== open) onopen(next);
 	}}
 >
-	<summary>Field Notes</summary>
+	<summary>Bureau Handbook</summary>
 	<p class="cdb-notes__tools">New tools: {notes.tools}</p>
 	{#if notes.order}
 		<p class="cdb-notes__order">{notes.order}</p>
 	{/if}
 	{#each notes.items as item (item.name)}
 		<section class="cdb-notes__item">
+			<p class="cdb-handbook-stamp">New tool acquired: {item.name}</p>
 			<h3>{item.name}</h3>
 			<p>{item.text}</p>
 			{#each item.examples as example (example.sql)}
@@ -53,14 +55,14 @@
 						disabled={!ready}
 						onclick={() => tryExample(example.sql)}
 					>
-						Try it
+						Test it on the evidence
 					</button>
 				</div>
 			{/each}
 		</section>
 	{/each}
 	{#if exampleError}
-		<p class="cdb-feedback is-bad" role="status">{exampleError}</p>
+		<WorkFeedback feedback={exampleError} tone="bad" speaker="clerk" />
 	{/if}
 	{#if exampleTable}
 		<p class="cdb-notes__tools">Example result. This is not your answer.</p>

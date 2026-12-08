@@ -8,7 +8,9 @@ const emptyProgress = (): Progress => ({
 	current: levels[0].id,
 	theme: 'system',
 	notesSeen: [],
-	cheatOpen: true
+	cheatOpen: true,
+	clerkAsked: [],
+	evidenceUsed: false
 });
 
 function isTheme(value: unknown): value is ThemeChoice {
@@ -47,6 +49,8 @@ export function loadProgress(): Progress {
 			theme?: unknown;
 			notesSeen?: unknown;
 			cheatOpen?: unknown;
+			clerkAsked?: unknown;
+			evidenceUsed?: unknown;
 		};
 		const known = new Set(levels.map((level) => level.id));
 		const solved = Array.isArray(record.solved)
@@ -62,7 +66,11 @@ export function loadProgress(): Progress {
 			? record.notesSeen.filter((id): id is string => typeof id === 'string' && knownNotes.has(id))
 			: [];
 		const cheatOpen = record.cheatOpen === false ? false : true;
-		return { solved, current, theme, notesSeen, cheatOpen };
+		const clerkAsked = Array.isArray(record.clerkAsked)
+			? record.clerkAsked.filter((id): id is string => typeof id === 'string' && known.has(id))
+			: [];
+		const evidenceUsed = record.evidenceUsed === true;
+		return { solved, current, theme, notesSeen, cheatOpen, clerkAsked, evidenceUsed };
 	} catch {
 		return emptyProgress();
 	}

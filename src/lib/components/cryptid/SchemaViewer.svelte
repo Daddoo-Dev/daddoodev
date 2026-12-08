@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ClauseCard } from '$lib/cryptid/clauses';
+	import type { FilingSlot } from '$lib/cryptid/clauses';
 	import type { SchemaTable } from '$lib/cryptid/types';
 	import ResultsTable from './ResultsTable.svelte';
 
@@ -10,7 +10,7 @@
 		oncheat
 	}: {
 		tables: SchemaTable[];
-		clauses: ClauseCard[];
+		clauses: FilingSlot[];
 		cheatOpen: boolean;
 		oncheat: () => void;
 	} = $props();
@@ -19,18 +19,23 @@
 <aside class="cdb-schema" aria-label="Schema">
 	<div class="cdb-cheat">
 		<button class="cdb-button cdb-button--quiet" type="button" onclick={oncheat}>
-			{cheatOpen ? 'Hide cheat sheet' : 'Cheat sheet'}
+			{cheatOpen ? 'Hide filing order' : 'Filing order'}
 		</button>
 		{#if cheatOpen}
-			<p class="cdb-notes__order">SELECT … FROM … JOIN … ON … WHERE … GROUP BY … ORDER BY</p>
-			<ul class="cdb-cheat__list">
+			<p class="cdb-notes__order">Each box is stamped when that clause is on the case.</p>
+			<ol class="cdb-file">
 				{#each clauses as clause (clause.name)}
-					<li>
-						<code>{clause.name}</code>
-						<span>{clause.text}</span>
+					<li class={['cdb-file__box', { 'is-stamped': clause.learned }]}>
+						{#if clause.learned}
+							<span class="cdb-handbook-stamp">Filed</span>
+							<code>{clause.name}</code>
+							<span>{clause.text}</span>
+						{:else}
+							<span>Not filed</span>
+						{/if}
 					</li>
 				{/each}
-			</ul>
+			</ol>
 		{/if}
 	</div>
 	<h2>Schema</h2>
