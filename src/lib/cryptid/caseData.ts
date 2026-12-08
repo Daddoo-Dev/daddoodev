@@ -26,12 +26,14 @@ export function readSchema(): SchemaTable[] {
 			name: String(column[1] ?? ''),
 			type: String(column[2] ?? '')
 		}));
+		const sample = executeSelect(db, `SELECT * FROM ${name} LIMIT 3`);
 		return [
 			{
 				name,
 				kind,
 				blurb: blurbs[name] ?? '',
-				columns
+				columns,
+				sample: sample.table ?? { columns: columns.map((column) => column.name), values: [] }
 			}
 		];
 	});

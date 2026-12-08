@@ -54,7 +54,8 @@ function firstRowDiff(player: SqlValue[][], reference: SqlValue[][]): string {
 export function compareResults(
 	player: ResultTable,
 	reference: ResultTable,
-	orderMatters: boolean
+	orderMatters: boolean,
+	sql = ''
 ): Grade {
 	if (player.columns.length !== reference.columns.length) {
 		return {
@@ -63,6 +64,13 @@ export function compareResults(
 		};
 	}
 	if (player.values.length !== reference.values.length) {
+		if (player.values.length === 1 && reference.values.length > 1 && countedWithoutGroup(sql)) {
+			return {
+				ok: false,
+				message:
+					'One row usually means you counted everything at once. GROUP BY splits it into piles first.'
+			};
+		}
 		return {
 			ok: false,
 			message: `Expected ${reference.values.length} rows and got ${player.values.length}.`
@@ -84,10 +92,52 @@ export function compareResults(
 		if (ordered) return { ok: true };
 		return {
 			ok: false,
-			message: 'The right rows are there, but not in the requested order.'
+			message: 'Right rows, wrong order. Did you ORDER BY?'
 		};
 	}
 	return { ok: false, message: firstRowDiff(player.values, reference.values) };
+}
+
+/** Drop strings and line comments so keyword checks do not match quoted text. */
+export function sqlSkeleton(sql: string): string {
+	let out = '';
+	let quote: "'" | '"' | '`' | null = null;
+	for (let index = 0; index < sql.length; index += 1) {
+		const character = sql[index];
+		if (quote) {
+			out += ' ';
+			if (character === quote) quote = null;
+			continue;
+		}
+		if (character === '-' && sql[index + 1] === '-') {
+			const newline = sql.indexOf('\n', index);
+			index = newline === -1 ? sql.length : newline;
+			out += ' ';
+			continue;
+		}
+		if (character === "'" || character === '"' || character === '`') {
+			quote = character;
+			out += ' ';
+			continue;
+		}
+		out += character;
+	}
+	return out;
+}
+
+function countedWithoutGroup(sql: string): boolean {
+	const bare = sqlSkeleton(sql);
+	return /\b(count|sum|avg)\s*\(/i.test(bare) && !/\bgroup\s+by\b/i.test(bare);
+}
+
+function clauseBeforeFrom(sql: string): string | null {
+	const bare = sqlSkeleton(sql);
+	const fromAt = bare.search(/\bfrom\b/i);
+	const head = fromAt < 0 ? bare : bare.slice(0, fromAt);
+	if (/\bwhere\b/i.test(head)) return 'WHERE';
+	if (/\bgroup\s+by\b/i.test(head)) return 'GROUP BY';
+	if (/\border\s+by\b/i.test(head)) return 'ORDER BY';
+	return null;
 }
 
 function needsSemicolonTip(sql: string, raw: string): boolean {
@@ -99,17 +149,31 @@ function needsSemicolonTip(sql: string, raw: string): boolean {
 
 export function friendlySqlError(error: unknown, sql: string): string {
 	const raw = error instanceof Error ? error.message : String(error);
+	const bare = sqlSkeleton(sql);
+	const early = clauseBeforeFrom(sql);
+	if (early === 'WHERE') {
+		return 'WHERE goes after FROM. Order is SELECT → FROM → WHERE → ORDER BY.';
+	}
+	if (early) {
+		return `${early} goes after FROM. Order is SELECT → FROM → WHERE → GROUP BY → ORDER BY.`;
+	}
+	if (/,\s*from\b/i.test(bare)) {
+		return 'There is a comma before FROM. The last column in SELECT does not get one.';
+	}
 	let message = raw;
 	const missingColumn = raw.match(/no such column:\s*(\S+)/i);
+	const missingName = missingColumn?.[1]?.replace(/["`]/g, '').split('.').pop() ?? '';
 	if (/no such table/i.test(raw)) {
 		message = 'That table is not in this case. The schema lists the real table names.';
+	} else if (/^(year|month)$/i.test(missingName) && /\bsightings\b/i.test(bare)) {
+		const column = missingName.toLowerCase();
+		message = `sightings has no ${column} column. The ${column} is inside reported_on. Check Field Notes.`;
 	} else if (missingColumn) {
-		message = `There is no column named ${missingColumn[1].replace(/[.:]/g, '')}. The schema lists the columns on each table.`;
+		message = `There is no column named ${missingName}. The schema lists the columns on each table.`;
 	} else if (/no such column/i.test(raw)) {
 		message = 'One of those columns is not on that table. The schema lists the real columns.';
 	} else if (/ambiguous column/i.test(raw)) {
-		message =
-			'That column name is on more than one table in this query. Prefix it with the table name.';
+		message = 'Both tables have that column. Prefix it: sightings.id or witnesses.id.';
 	} else if (/syntax error|incomplete input/i.test(raw)) {
 		message = 'SQLite could not read that. Check commas, quotes, and parentheses.';
 	}

@@ -2,10 +2,11 @@
 	import { onMount } from 'svelte';
 	import { caseIntro, caseTitle, levelById, levels } from '$lib/cryptid/case-01';
 	import { readChartRows, readSchema } from '$lib/cryptid/caseData';
+	import { clauses } from '$lib/cryptid/clauses';
 	import { getDatabase, openCase } from '$lib/cryptid/engine';
 	import { compareResults } from '$lib/cryptid/gradeSql';
 	import { clearProgress, isUnlocked, loadProgress, saveProgress } from '$lib/cryptid/progress';
-	import { executeSelect } from '$lib/cryptid/query';
+	import { executeSelect, type QueryOutcome } from '$lib/cryptid/query';
 	import type {
 		ChartChoice,
 		ChartRow,
@@ -21,11 +22,18 @@
 
 	const blankChart = (): ChartChoice => ({ mark: 'line', x: '', y: '', series: '' });
 
-	let progress = $state<Progress>({ solved: [], current: levels[0].id, theme: 'system' });
+	let progress = $state<Progress>({
+		solved: [],
+		current: levels[0].id,
+		theme: 'system',
+		notesSeen: [],
+		cheatOpen: true
+	});
 	let ready = $state(false);
 	let loadError = $state('');
 	let running = $state(false);
-	let hintOpen = $state(false);
+	let hintTier = $state(0);
+	let notesOpen = $state(true);
 	let feedback = $state('');
 	let tone = $state<'idle' | 'ok' | 'bad'>('idle');
 	let query = $state(levels[0].kind === 'sql' ? levels[0].starter : '');
@@ -44,6 +52,14 @@
 		const index = levels.findIndex((level) => level.id === current.id);
 		return levels[index + 1];
 	});
+	let visibleClauses = $derived(
+		clauses.filter((clause) => isUnlocked(clause.levelId, progress.solved))
+	);
+
+	function markNotesSeen(id: string) {
+		if (progress.notesSeen.includes(id)) return;
+		progress.notesSeen = [...progress.notesSeen, id];
+	}
 
 	function rememberQuery(value: string) {
 		query = value;
@@ -66,13 +82,37 @@
 
 	function selectLevel(id: string) {
 		if (!isUnlocked(id, progress.solved)) return;
+		if (id !== progress.current) markNotesSeen(progress.current);
 		progress.current = id;
-		hintOpen = false;
+		hintTier = 0;
+		notesOpen = !progress.notesSeen.includes(id);
 		feedback = '';
 		tone = 'idle';
 		result = null;
 		showLevel(id);
 		saveProgress(progress);
+	}
+
+	function setNotesOpen(open: boolean) {
+		notesOpen = open;
+		if (!open) {
+			markNotesSeen(current.id);
+			saveProgress(progress);
+		}
+	}
+
+	function toggleCheat() {
+		progress.cheatOpen = !progress.cheatOpen;
+		saveProgress(progress);
+	}
+
+	function nextHint() {
+		hintTier = Math.min(3, hintTier + 1);
+	}
+
+	function runFree(sql: string): QueryOutcome {
+		if (!ready) return { table: null, error: 'The case file is still opening.' };
+		return executeSelect(getDatabase(), sql);
 	}
 
 	function markSolved(id: string) {
@@ -97,7 +137,8 @@
 		progress = clearProgress(theme);
 		drafts = {};
 		chartDrafts = {};
-		hintOpen = false;
+		hintTier = 0;
+		notesOpen = true;
 		feedback = '';
 		tone = 'idle';
 		result = null;
@@ -124,7 +165,7 @@
 			running = false;
 			return;
 		}
-		const grade = compareResults(player.table, reference.table, current.orderMatters);
+		const grade = compareResults(player.table, reference.table, current.orderMatters, query);
 		if (grade.ok) {
 			feedback = 'That matches.';
 			tone = 'ok';
@@ -149,6 +190,7 @@
 
 	onMount(() => {
 		progress = loadProgress();
+		notesOpen = !progress.notesSeen.includes(progress.current);
 		showLevel(progress.current);
 		let cancel = false;
 		openCase()
@@ -240,9 +282,12 @@
 				{/if}
 				{#if current.kind === 'sql'}
 					<SqlLevel
+						levelId={current.id}
 						value={query}
-						hint={current.hint}
-						{hintOpen}
+						notes={current.notes}
+						{notesOpen}
+						hints={current.hints}
+						{hintTier}
 						why={current.why}
 						solved={progress.solved.includes(current.id)}
 						{ready}
@@ -250,17 +295,23 @@
 						{result}
 						onvalue={rememberQuery}
 						onrun={runSql}
-						onhint={() => (hintOpen = true)}
+						onhint={nextHint}
+						onnotes={setNotesOpen}
+						ontry={runFree}
 					/>
 				{:else}
 					<ChartLevel
 						level={current}
 						rows={chartRows}
 						choice={chartChoice}
-						{hintOpen}
+						{notesOpen}
+						{hintTier}
 						whyVisible={progress.solved.includes(current.id)}
+						{ready}
 						onchoice={rememberChart}
-						onhint={() => (hintOpen = true)}
+						onhint={nextHint}
+						onnotes={setNotesOpen}
+						ontry={runFree}
 						onresult={onChartResult}
 					/>
 				{/if}
@@ -275,7 +326,12 @@
 				{/if}
 			</div>
 
-			<SchemaViewer tables={schema} />
+			<SchemaViewer
+				tables={schema}
+				clauses={visibleClauses}
+				cheatOpen={progress.cheatOpen}
+				oncheat={toggleCheat}
+			/>
 		</div>
 	{/if}
 </div>

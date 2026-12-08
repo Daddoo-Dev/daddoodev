@@ -11,13 +11,36 @@ export type QueryDb = {
 	exec: (sql: string) => { columns: string[]; values: (SqlValue | Uint8Array)[][] }[];
 };
 
+export type FieldExample = {
+	sql: string;
+};
+
+export type FieldNoteItem = {
+	name: string;
+	text: string;
+	examples: FieldExample[];
+};
+
+export type FieldNotes = {
+	tools: string;
+	order: string;
+	items: FieldNoteItem[];
+};
+
+export type HintTiers = {
+	nudge: string;
+	pattern: string;
+	skeleton: string;
+};
+
 export type SqlLevel = {
 	id: string;
 	kind: 'sql';
 	title: string;
 	brief: string;
 	task: string;
-	hint: string;
+	hints: HintTiers;
+	notes: FieldNotes;
 	why: string;
 	starter: string;
 	orderMatters: boolean;
@@ -46,7 +69,8 @@ export type ChartLevel = {
 	title: string;
 	brief: string;
 	task: string;
-	hint: string;
+	hints: HintTiers;
+	notes: FieldNotes;
 	why: string;
 	query: string;
 	fields: { name: string; label: string }[];
@@ -69,6 +93,7 @@ export type SchemaTable = {
 	kind: 'table' | 'view';
 	blurb: string;
 	columns: SchemaColumn[];
+	sample: ResultTable;
 };
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
@@ -77,6 +102,8 @@ export type Progress = {
 	solved: string[];
 	current: string;
 	theme: ThemeChoice;
+	notesSeen: string[];
+	cheatOpen: boolean;
 };
 
 export type YetiMood = 'pleased' | 'confused' | 'unimpressed';

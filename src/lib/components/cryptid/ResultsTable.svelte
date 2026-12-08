@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ResultTable } from '$lib/cryptid/types';
 
-	let { table }: { table: ResultTable } = $props();
+	let { table, caption = 'Query results' }: { table: ResultTable; caption?: string } = $props();
 </script>
 
 <div class="cdb-results">
@@ -11,7 +11,7 @@
 	</p>
 	<div class="cdb-results__scroll">
 		<table>
-			<caption>Query results</caption>
+			<caption>{caption}</caption>
 			<thead>
 				<tr>
 					{#each table.columns as column, index (`${column}-${index}`)}

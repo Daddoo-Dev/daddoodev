@@ -6,7 +6,9 @@ const KEY = 'cdb-progress-v1';
 const emptyProgress = (): Progress => ({
 	solved: [],
 	current: levels[0].id,
-	theme: 'system'
+	theme: 'system',
+	notesSeen: [],
+	cheatOpen: true
 });
 
 function isTheme(value: unknown): value is ThemeChoice {
@@ -39,7 +41,13 @@ export function loadProgress(): Progress {
 		if (!raw) return emptyProgress();
 		const data: unknown = JSON.parse(raw);
 		if (!data || typeof data !== 'object') return emptyProgress();
-		const record = data as { solved?: unknown; current?: unknown; theme?: unknown };
+		const record = data as {
+			solved?: unknown;
+			current?: unknown;
+			theme?: unknown;
+			notesSeen?: unknown;
+			cheatOpen?: unknown;
+		};
 		const known = new Set(levels.map((level) => level.id));
 		const solved = Array.isArray(record.solved)
 			? record.solved.filter((id): id is string => typeof id === 'string' && known.has(id))
@@ -49,7 +57,12 @@ export function loadProgress(): Progress {
 			? levelById(requested).id
 			: earliestOpen(solved);
 		const theme = isTheme(record.theme) ? record.theme : 'system';
-		return { solved, current, theme };
+		const knownNotes = new Set(levels.map((level) => level.id));
+		const notesSeen = Array.isArray(record.notesSeen)
+			? record.notesSeen.filter((id): id is string => typeof id === 'string' && knownNotes.has(id))
+			: [];
+		const cheatOpen = record.cheatOpen === false ? false : true;
+		return { solved, current, theme, notesSeen, cheatOpen };
 	} catch {
 		return emptyProgress();
 	}

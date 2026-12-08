@@ -94,6 +94,24 @@ assert(
 	'L4 should surface Peg’s notes'
 );
 
+const examples = [
+	'SELECT name, reliability FROM witnesses',
+	"SELECT name FROM witnesses WHERE reliability = 'high' ORDER BY name",
+	"SELECT reported_on FROM sightings WHERE reported_on LIKE '2025-12%'",
+	'SELECT COUNT(*) FROM witnesses',
+	'SELECT reliability, COUNT(*) AS people FROM witnesses GROUP BY reliability',
+	"SELECT strftime('%Y', reported_on) AS year FROM sightings LIMIT 5",
+	'SELECT s.reported_on, s.cryptid, l.site_name FROM sightings s JOIN locations l ON s.location_id = l.id LIMIT 10'
+];
+for (const example of examples) {
+	assert(count(example) > 0, `example returned no rows: ${example}`);
+}
+assert(count('SELECT COUNT(*) FROM witnesses') === 1, 'COUNT(*) on witnesses is one row');
+assert(
+	count('SELECT reliability, COUNT(*) AS people FROM witnesses GROUP BY reliability') === 3,
+	'reliability has three groups'
+);
+
 if (failed > 0) {
 	console.error(`${failed} check(s) failed`);
 	process.exit(1);
