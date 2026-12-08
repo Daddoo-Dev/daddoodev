@@ -45,9 +45,18 @@
 				"source": "/dailycompany/",
 				"destination": "/dailycompany.html",
 				"type": 301
+			},
+			{
+				"source": "/cryptid/",
+				"destination": "/cryptid",
+				"type": 301
 			}
 		],
 		"rewrites": [
+			{
+				"source": "/cryptid",
+				"destination": "/cryptid.html"
+			},
 			{
 				"source": "/ym/v2/**",
 				"function": "ymApi"
