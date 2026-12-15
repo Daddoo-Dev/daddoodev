@@ -15,7 +15,10 @@
 		embedded = window.self !== window.top;
 	});
 	const islandScreen = $derived(
-		page.url.pathname === '/island' || page.url.pathname === '/cryptid' || embedded
+		page.url.pathname === '/island' ||
+			page.url.pathname === '/cryptid' ||
+			page.url.pathname === '/lectionary' ||
+			embedded
 	);
 </script>
 

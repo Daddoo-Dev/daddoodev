@@ -50,12 +50,21 @@
 				"source": "/cryptid/",
 				"destination": "/cryptid",
 				"type": 301
+			},
+			{
+				"source": "/lectionary/",
+				"destination": "/lectionary",
+				"type": 301
 			}
 		],
 		"rewrites": [
 			{
 				"source": "/cryptid",
 				"destination": "/cryptid.html"
+			},
+			{
+				"source": "/lectionary",
+				"destination": "/lectionary.html"
 			},
 			{
 				"source": "/ym/v2/**",

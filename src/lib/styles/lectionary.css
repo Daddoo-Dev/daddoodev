@@ -1,0 +1,363 @@
+.lectionary {
+	--lx-bg: #0d1117;
+	--lx-panel: #161b22;
+	--lx-text: #e6edf3;
+	--lx-muted: #8b949e;
+	--lx-line: #30363d;
+	--lx-button: #21262d;
+	--lx-g0: #000000;
+	--lx-g1: #0e4429;
+	--lx-g2: #006d32;
+	--lx-g3: #26a641;
+	--lx-g4: #39d353;
+	min-height: 100vh;
+	background: var(--lx-bg);
+	color: var(--lx-text);
+	font-family: Inter, 'Segoe UI', sans-serif;
+	line-height: 1.45;
+}
+
+.lectionary button,
+.lectionary input {
+	font: inherit;
+	color: inherit;
+}
+
+.lx-top {
+	position: sticky;
+	top: 0;
+	z-index: 2;
+	background: var(--lx-bg);
+	border-bottom: 1px solid var(--lx-line);
+	padding: 1rem 1.25rem 0.85rem;
+}
+
+.lx-top h1 {
+	margin: 0;
+	font-size: 1.35rem;
+}
+
+.lx-lede,
+.lx-note,
+.lx-foot p,
+.lx-headline-label,
+.lx-chapter-line,
+.lx-control-label,
+.lx-meta {
+	color: var(--lx-muted);
+}
+
+.lx-lede {
+	margin: 0.25rem 0 0.85rem;
+	max-width: 46rem;
+}
+
+.lx-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem 1.25rem;
+	align-items: end;
+	margin-bottom: 0.9rem;
+}
+
+.lx-control {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+}
+
+.lx-control-label {
+	font-size: 0.75rem;
+}
+
+.lx-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+}
+
+.lx-button {
+	background: var(--lx-button);
+	color: var(--lx-text);
+	border: 1px solid var(--lx-line);
+	border-radius: 6px;
+	padding: 0.4rem 0.75rem;
+	cursor: pointer;
+}
+
+.lx-button.active {
+	background: var(--lx-g1);
+	border-color: var(--lx-g3);
+	color: #d3f9df;
+}
+
+.lx-book-control input {
+	background: var(--lx-button);
+	border: 1px solid var(--lx-line);
+	border-radius: 6px;
+	padding: 0.4rem 0.75rem;
+	min-width: 12rem;
+}
+
+.lx-headline {
+	display: flex;
+	align-items: baseline;
+	gap: 0.6rem;
+	flex-wrap: wrap;
+}
+
+.lx-percent {
+	margin: 0;
+	font-size: 1.8rem;
+	font-weight: 600;
+	letter-spacing: -0.03em;
+}
+
+.lx-headline-label,
+.lx-chapter-line {
+	margin: 0;
+}
+
+.lx-stat-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem 1.1rem;
+	margin-top: 0.45rem;
+}
+
+.lx-stat-row p {
+	margin: 0;
+}
+
+.lx-stat-row strong {
+	font-weight: 600;
+}
+
+.lx-legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.45rem 0.85rem;
+	margin-top: 0.7rem;
+}
+
+.lx-legend-item {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	color: var(--lx-muted);
+	font-size: 0.85rem;
+}
+
+.lx-legend-caption {
+	font-size: 0.85rem;
+	color: var(--lx-muted);
+}
+
+.lx-map {
+	padding: 0.5rem 1.25rem 1rem;
+}
+
+.lx-group h2 {
+	margin: 1.2rem 0 0.55rem;
+	font-size: 0.95rem;
+	font-weight: 600;
+	color: var(--lx-muted);
+}
+
+.lx-book {
+	display: grid;
+	grid-template-columns: 8.75rem 1fr;
+	gap: 0.25rem 0.75rem;
+	align-items: start;
+	margin: 0 0 0.45rem;
+}
+
+.lx-book h3 {
+	margin: 0;
+	font-size: 0.85rem;
+	font-weight: 600;
+	line-height: 1.55rem;
+}
+
+.lx-cells,
+.lx-verses {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 3px;
+}
+
+.lx-cell,
+.lx-verse {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid #30363d;
+	border-radius: 3px;
+	background: var(--lx-g0);
+	color: #6e7681;
+}
+
+.lx-cell {
+	width: 1.9rem;
+	height: 1.45rem;
+	padding: 0;
+	font-size: 0.62rem;
+	cursor: pointer;
+}
+
+.lx-legend .lx-cell {
+	cursor: default;
+}
+
+.lx-verse {
+	width: 1.85rem;
+	height: 1.55rem;
+	font-size: 0.62rem;
+}
+
+.lx-cell.g1,
+.lx-verse.g1 {
+	background: var(--lx-g1);
+	color: #d3f9df;
+	border-color: #0e4429;
+}
+
+.lx-cell.g2,
+.lx-verse.g2 {
+	background: var(--lx-g2);
+	color: #d3f9df;
+	border-color: #006d32;
+}
+
+.lx-cell.g3,
+.lx-verse.g3,
+.lx-cell.g4,
+.lx-verse.g4 {
+	color: #04210f;
+}
+
+.lx-cell.g3,
+.lx-verse.g3 {
+	background: var(--lx-g3);
+	border-color: #26a641;
+}
+
+.lx-cell.g4,
+.lx-verse.g4 {
+	background: var(--lx-g4);
+	border-color: #39d353;
+}
+
+.lx-cell.selected {
+	outline: 2px solid #e6edf3;
+	outline-offset: 1px;
+}
+
+.lx-cell:focus-visible,
+.lx-button:focus-visible,
+.lectionary input:focus-visible {
+	outline: 2px solid var(--lx-g4);
+	outline-offset: 2px;
+}
+
+.lx-empty {
+	color: var(--lx-muted);
+}
+
+.lx-detail {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	width: 24rem;
+	max-width: 100%;
+	overflow: auto;
+	background: var(--lx-panel);
+	border-left: 1px solid var(--lx-line);
+	padding: 1rem 1rem 2rem;
+	z-index: 3;
+}
+
+.lx-detail-head {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.75rem;
+}
+
+.lx-detail-head h2 {
+	margin: 0;
+	font-size: 1.15rem;
+}
+
+.lx-detail-summary {
+	margin: 0.45rem 0 0.75rem;
+}
+
+.lx-appointments {
+	list-style: none;
+	margin: 0.8rem 0 0;
+	padding: 0;
+}
+
+.lx-appointments li {
+	padding: 0.55rem 0;
+	border-bottom: 1px solid var(--lx-line);
+}
+
+.lx-kind {
+	color: var(--lx-muted);
+	font-size: 0.75rem;
+	margin-right: 0.3rem;
+}
+
+.lx-ref {
+	font-weight: 600;
+}
+
+.lx-meta {
+	display: block;
+	font-size: 0.85rem;
+	margin-top: 0.15rem;
+}
+
+.lx-foot {
+	padding: 0.5rem 1.25rem 2rem;
+	max-width: 48rem;
+}
+
+.lx-foot p {
+	margin: 0 0 0.45rem;
+	font-size: 0.85rem;
+}
+
+.lectionary.detail-open .lx-map,
+.lectionary.detail-open .lx-foot {
+	margin-right: 24rem;
+}
+
+@media (max-width: 800px) {
+	.lx-top {
+		position: static;
+	}
+
+	.lx-book {
+		grid-template-columns: 1fr;
+	}
+
+	.lx-detail {
+		top: auto;
+		left: 0;
+		width: 100%;
+		height: 42vh;
+		border-left: 0;
+		border-top: 1px solid var(--lx-line);
+	}
+
+	.lectionary.detail-open .lx-map,
+	.lectionary.detail-open .lx-foot {
+		margin-right: 0;
+		margin-bottom: 42vh;
+	}
+}
