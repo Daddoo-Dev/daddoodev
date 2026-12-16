@@ -3,7 +3,13 @@
 import { featuredProjects, labProjects, toolProjects } from '$lib/data/homeProjects';
 
 /** `kind` renders an official store badge instead of a text chip; `project` captions a group of badges. */
-export type IslandLink = { label: string; url: string; kind?: 'appstore' | 'play'; project?: string; icon?: string };
+export type IslandLink = {
+	label: string;
+	url: string;
+	kind?: 'appstore' | 'play';
+	project?: string;
+	icon?: string;
+};
 
 export type IslandEntry = {
 	title: string;
@@ -28,12 +34,29 @@ function featured(title: string): IslandLink[] {
 		const site = project.liveUrl.startsWith('https://daddoodev.pro')
 			? project.liveUrl.slice('https://daddoodev.pro'.length) || '/'
 			: project.liveUrl;
-		links.push({ label: `${project.title} site`, url: site, project: project.title, icon: project.image });
+		links.push({
+			label: `${project.title} site`,
+			url: site,
+			project: project.title,
+			icon: project.image
+		});
 	}
 	if (project.store?.appStore)
-		links.push({ label: `${project.title} on the App Store`, url: project.store.appStore, kind: 'appstore', project: project.title, icon: project.image });
+		links.push({
+			label: `${project.title} on the App Store`,
+			url: project.store.appStore,
+			kind: 'appstore',
+			project: project.title,
+			icon: project.image
+		});
 	if (project.store?.googlePlay)
-		links.push({ label: `${project.title} on Google Play`, url: project.store.googlePlay, kind: 'play', project: project.title, icon: project.image });
+		links.push({
+			label: `${project.title} on Google Play`,
+			url: project.store.googlePlay,
+			kind: 'play',
+			project: project.title,
+			icon: project.image
+		});
 	return links;
 }
 
@@ -55,8 +78,12 @@ export const BUILDINGS: Record<string, IslandEntry> = {
 	},
 	chapel: {
 		title: 'The Chapel',
-		blurb: 'Prayer and formation apps.',
-		links: [...featured('Daily Company'), ...featured('My Prayer Cards')]
+		blurb: 'Prayer and formation apps, and a map of the Mass readings.',
+		links: [
+			...featured('Daily Company'),
+			...featured('My Prayer Cards'),
+			lab('Lectionary Map')
+		].filter((link): link is IslandLink => link !== null)
 	},
 	showroom: {
 		title: 'The Showroom',
@@ -89,7 +116,8 @@ export const BUILDINGS: Record<string, IslandEntry> = {
 	},
 	mission: {
 		title: 'Mission Control',
-		blurb: 'Status: 6 apps in production and 4 extensions published, with more in the lab. Questions, bug reports and ideas are always welcome.',
+		blurb:
+			'Status: 6 apps in production and 4 extensions published, with more in the lab. Questions, bug reports and ideas are always welcome.',
 		links: [
 			{ label: 'Email daddoodev@proton.me', url: 'mailto:daddoodev@proton.me' },
 			{ label: 'GitHub', url: GITHUB }
@@ -120,7 +148,10 @@ export const BUILDINGS: Record<string, IslandEntry> = {
 
 /** Hidden finds: tiny field-journal entries scattered around the island. */
 const FIND_DATA: Record<string, { title: string; blurb: string }> = {
-	yeti: { title: 'Yeti', blurb: 'Shy and rarely photographed. Last seen at the edge of the pines.' },
+	yeti: {
+		title: 'Yeti',
+		blurb: 'Shy and rarely photographed. Last seen at the edge of the pines.'
+	},
 	dragon: { title: 'Dragon', blurb: 'Asleep on a warm rock. Please do not wake it.' },
 	okapi: {
 		title: 'Okapi',
@@ -132,10 +163,14 @@ const FIND_DATA: Record<string, { title: string; blurb: string }> = {
 		title: 'Swiss Guard',
 		blurb: 'On duty since 1506. This one guards a very small chapel.'
 	},
-	cross: { title: 'Celtic Cross', blurb: 'A little piece of Ireland and Scotland, carved in stone.' },
+	cross: {
+		title: 'Celtic Cross',
+		blurb: 'A little piece of Ireland and Scotland, carved in stone.'
+	},
 	whale: {
 		title: 'Sky Whale',
-		blurb: "The marine biologist I wanted to be when I was young. I still don't know what I want to be when I grow up."
+		blurb:
+			"The marine biologist I wanted to be when I was young. I still don't know what I want to be when I grow up."
 	},
 	geode: {
 		title: 'Hidden Geode',
@@ -143,7 +178,8 @@ const FIND_DATA: Record<string, { title: string; blurb: string }> = {
 	},
 	kraken: {
 		title: 'Pond Kraken',
-		blurb: 'Small, shy, and very into gardening. It surfaces now and then to borrow a tulip. Please do not tell the sailboat.'
+		blurb:
+			'Small, shy, and very into gardening. It surfaces now and then to borrow a tulip. Please do not tell the sailboat.'
 	},
 	monorail: {
 		title: 'Monorail',

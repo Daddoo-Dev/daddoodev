@@ -12,7 +12,10 @@
 		type Chapter,
 		type ContentKey,
 		type Cycle,
-		type Show
+		type Show,
+		type SundayYear,
+		type WeekdayYear,
+		type YearPick
 	} from '$lib/lectionary/model';
 
 	const CYCLES: [Cycle, string][] = [
@@ -31,6 +34,15 @@
 		['unused', 'Never appointed'],
 		['used', 'Appointed']
 	];
+	const SUNDAY_YEARS: [SundayYear, string][] = [
+		['A', 'A'],
+		['B', 'B'],
+		['C', 'C']
+	];
+	const WEEKDAY_YEARS: [WeekdayYear, string][] = [
+		['I', 'I'],
+		['II', 'II']
+	];
 	const LEGEND = [
 		[0, 'Never'],
 		[1, '1'],
@@ -45,9 +57,12 @@
 	let query = $state('');
 	let book = $state<Book | null>(null);
 	let chapter = $state<Chapter | null>(null);
+	let years = $state<YearPick>({ A: true, B: true, C: true, I: true, II: true });
 
 	const kinds = $derived(CONTENT[content]);
-	const summary = $derived(summarize(cycle, content));
+	const summary = $derived(summarize(cycle, content, years));
+	const sundaysOn = $derived(cycle !== 'weekday');
+	const weekdaysOn = $derived(cycle !== 'sunday');
 	const head = $derived(headline(summary, content));
 	const sections = $derived(Object.values(summary.sections));
 
@@ -63,6 +78,10 @@
 	function closeDetail() {
 		book = null;
 		chapter = null;
+	}
+
+	function toggleYear(id: keyof YearPick) {
+		years[id] = !years[id];
 	}
 
 	$effect(() => {
@@ -84,7 +103,7 @@
 		<div>
 			<h1>Lectionary Map</h1>
 			<p class="lx-lede">
-				Each square is a chapter. Black means the cycle never appoints it. Greener means it is
+				Each square is a chapter. Black means this view never appoints it. Greener means it is
 				appointed more often.
 			</p>
 		</div>
@@ -98,6 +117,46 @@
 							class:active={cycle === id}
 							type="button"
 							onclick={() => (cycle = id)}
+						>
+							{label}
+						</button>
+					{/each}
+				</div>
+			</div>
+			<div class="lx-control">
+				<span class="lx-control-label">Sunday years</span>
+				<div class="lx-buttons">
+					{#each SUNDAY_YEARS as [id, label] (id)}
+						<button
+							class="lx-button"
+							class:active={years[id]}
+							type="button"
+							aria-pressed={years[id]}
+							disabled={!sundaysOn}
+							title={sundaysOn
+								? `Sunday Year ${label}`
+								: 'Sunday years apply when Sundays are included'}
+							onclick={() => toggleYear(id)}
+						>
+							{label}
+						</button>
+					{/each}
+				</div>
+			</div>
+			<div class="lx-control">
+				<span class="lx-control-label">Weekday years</span>
+				<div class="lx-buttons">
+					{#each WEEKDAY_YEARS as [id, label] (id)}
+						<button
+							class="lx-button"
+							class:active={years[id]}
+							type="button"
+							aria-pressed={years[id]}
+							disabled={!weekdaysOn}
+							title={weekdaysOn
+								? `Weekday Year ${label}`
+								: 'Weekday years apply when weekdays are included'}
+							onclick={() => toggleYear(id)}
 						>
 							{label}
 						</button>
@@ -167,6 +226,7 @@
 	<Heatmap
 		{cycle}
 		{kinds}
+		{years}
 		{show}
 		{query}
 		selectedBookId={book?.id ?? null}
@@ -176,9 +236,10 @@
 	<footer class="lx-foot">
 		<p>
 			Squares use the chapter and verse numbers of the Mass lectionary. Sundays are the 3-year cycle
-			and solemnities. Weekdays are the 2-year cycle and saints that have required readings. A
-			passage listed in both counts once under Both. Short and long forms both count. Commons,
-			votive Masses, and alleluia verses are left out.
+			and solemnities. Weekdays are the 2-year cycle and saints that have required readings. A, B,
+			and C can be combined with I and II in any mix. A reading used every year of its cycle stays
+			when any year of that cycle is on. A passage listed in both counts once under Both. Short and
+			long forms both count. Commons, votive Masses, and alleluia verses are left out.
 		</p>
 		<p>
 			Reading list from the Lectionary for Mass (1981 Latin, 1998 USA), indexed by Felix Just, S.J.
@@ -186,6 +247,6 @@
 		</p>
 	</footer>
 	{#if book && chapter}
-		<Detail {cycle} {kinds} {book} {chapter} onClose={closeDetail} />
+		<Detail {cycle} {kinds} {years} {book} {chapter} onClose={closeDetail} />
 	{/if}
 </div>

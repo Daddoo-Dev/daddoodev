@@ -46,8 +46,9 @@ test.describe('Homepage — Mission Control', () => {
 	});
 
 	test('shows lab strip with ChronoCluster and QR Generator', async ({ page }) => {
-		await expect(page.locator('#lab .lab-item')).toHaveCount(9);
+		await expect(page.locator('#lab .lab-item')).toHaveCount(10);
 		await expect(page.locator('#lab a[href="/clocks"]')).toBeVisible();
+		await expect(page.locator('#lab a[href="/lectionary"]')).toBeVisible();
 		await expect(page.locator('#lab a[href="/qr-generator"]')).toBeVisible();
 	});
 

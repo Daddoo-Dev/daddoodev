@@ -30,6 +30,7 @@
 		<div class="footer-col">
 			<div class="footer-col-title">TOOLS</div>
 			<a href="/clocks">ChronoCluster</a>
+			<a href="/lectionary">Lectionary Map</a>
 			<a href="/qr-generator">QR Generator</a>
 			<a href="/ruled">Ruled</a>
 		</div>

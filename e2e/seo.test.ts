@@ -12,7 +12,7 @@ const PUBLIC_INDEXABLE = [
 	'/adorate'
 ];
 
-const PUBLIC_NO_EXPLICIT_ROBOTS = ['/clocks', '/qr-generator', '/privacy', '/terms'];
+const PUBLIC_NO_EXPLICIT_ROBOTS = ['/clocks', '/lectionary', '/qr-generator', '/privacy', '/terms'];
 
 const HIDDEN_NOINDEX = [
 	'/marketminder/login',

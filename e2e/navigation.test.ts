@@ -64,6 +64,10 @@ test.describe('Footer navigation', () => {
 		await expect(page).toHaveURL(/\/clocks$/);
 
 		await page.goto('/');
+		await page.locator('footer a[href="/lectionary"]').click();
+		await expect(page).toHaveURL(/\/lectionary$/);
+
+		await page.goto('/');
 		await page.locator('footer a[href="/qr-generator"]').click();
 		await expect(page).toHaveURL(/\/qr-generator$/);
 	});

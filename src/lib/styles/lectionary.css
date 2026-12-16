@@ -91,6 +91,11 @@
 	color: #d3f9df;
 }
 
+.lx-button:disabled {
+	opacity: 0.38;
+	cursor: default;
+}
+
 .lx-book-control input {
 	background: var(--lx-button);
 	border: 1px solid var(--lx-line);

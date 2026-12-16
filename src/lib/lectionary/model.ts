@@ -4,6 +4,16 @@ export type Kind = 'reading' | 'gospel' | 'psalm';
 export type Cycle = 'sunday' | 'weekday' | 'both';
 export type ContentKey = 'all' | 'readings' | 'gospels' | 'psalms';
 export type Show = 'all' | 'unused' | 'used';
+export type SundayYear = 'A' | 'B' | 'C';
+export type WeekdayYear = 'I' | 'II';
+
+export type YearPick = {
+	A: boolean;
+	B: boolean;
+	C: boolean;
+	I: boolean;
+	II: boolean;
+};
 
 export type VerseRange = [number, number];
 
@@ -61,11 +71,28 @@ export function level(count: number): number {
 	return 4;
 }
 
+const SUNDAY_YEARS: SundayYear[] = ['A', 'B', 'C'];
+
+export function yearApplies(cycle: 'sunday' | 'weekday', item: Use, years: YearPick): boolean {
+	if (cycle === 'sunday') {
+		const selected = SUNDAY_YEARS.filter((year) => years[year]);
+		if (selected.length === 0) return false;
+		const match = item.lec.match(/-([ABC]+)$/);
+		if (!match) return true;
+		return selected.some((year) => match[1].includes(year));
+	}
+	if (!years.I && !years.II) return false;
+	if (item.year === '1') return years.I;
+	if (item.year === '2') return years.II;
+	return item.year === '1+2';
+}
+
 export function chapterUses(
 	cycle: Cycle,
 	bookId: string,
 	chapterId: string,
-	kinds: Set<Kind>
+	kinds: Set<Kind>,
+	years: YearPick
 ): Use[] {
 	const cycles = cycle === 'both' ? (['sunday', 'weekday'] as const) : ([cycle] as const);
 	const seen = new Set<string>();
@@ -74,7 +101,8 @@ export function chapterUses(
 		const list = data.uses[name]?.[bookId]?.[chapterId] ?? [];
 		for (const item of list) {
 			if (!kinds.has(item.kind)) continue;
-			const key = `${item.lec}|${item.ref}|${item.kind}`;
+			if (!yearApplies(name, item, years)) continue;
+			const key = `${item.lec}|${item.ref}|${item.kind}|${item.year}`;
 			if (seen.has(key)) continue;
 			seen.add(key);
 			items.push(item);
@@ -115,7 +143,7 @@ function sectionId(book: Book): keyof Summary['sections'] {
 	return 'ot';
 }
 
-export function summarize(cycle: Cycle, content: ContentKey): Summary {
+export function summarize(cycle: Cycle, content: ContentKey, years: YearPick): Summary {
 	const kinds = CONTENT[content];
 	const summary: Summary = {
 		chaptersHit: 0,
@@ -131,7 +159,7 @@ export function summarize(cycle: Cycle, content: ContentKey): Summary {
 		const section = summary.sections[sectionId(book)];
 		for (const chapter of book.chapters) {
 			summary.chaptersTotal += 1;
-			const items = chapterUses(cycle, book.id, chapter.id, kinds);
+			const items = chapterUses(cycle, book.id, chapter.id, kinds, years);
 			const hits = verseHits(items);
 			let used = 0;
 			for (let verse = 1; verse <= chapter.verses; verse += 1) {

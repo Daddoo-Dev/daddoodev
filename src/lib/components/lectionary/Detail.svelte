@@ -7,7 +7,8 @@
 		type Book,
 		type Chapter,
 		type Cycle,
-		type Kind
+		type Kind,
+		type YearPick
 	} from '$lib/lectionary/model';
 
 	const KIND_LABEL: Record<Kind, string> = {
@@ -19,19 +20,21 @@
 	let {
 		cycle,
 		kinds,
+		years,
 		book,
 		chapter,
 		onClose
 	}: {
 		cycle: Cycle;
 		kinds: Set<Kind>;
+		years: YearPick;
 		book: Book;
 		chapter: Chapter;
 		onClose: () => void;
 	} = $props();
 
 	const items = $derived(
-		chapterUses(cycle, book.id, chapter.id, kinds)
+		chapterUses(cycle, book.id, chapter.id, kinds, years)
 			.slice()
 			.sort((a, b) => a.where.localeCompare(b.where) || a.ref.localeCompare(b.ref))
 	);

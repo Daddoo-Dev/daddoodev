@@ -32,6 +32,11 @@ export const PUBLIC_ROUTES: RouteSpec[] = [
 		heading: /ChronoCluster/i
 	},
 	{
+		path: '/lectionary',
+		title: /Lectionary Map/i,
+		heading: /Lectionary Map/i
+	},
+	{
 		path: '/qr-generator',
 		title: /QR Code Generator|Daddoo Dev/i,
 		heading: /QR Code Generator/i

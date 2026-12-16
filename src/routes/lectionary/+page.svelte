@@ -4,8 +4,11 @@
 </script>
 
 <svelte:head>
-	<title>Lectionary Map</title>
-	<meta name="robots" content="noindex, nofollow" />
+	<title>Lectionary Map - Daddoo Dev</title>
+	<meta
+		name="description"
+		content="Lectionary Map: which Bible chapters the Mass reads, across Sunday years A, B, and C and weekday years I and II."
+	/>
 </svelte:head>
 
 <LectionaryMap />
