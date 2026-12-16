@@ -6,8 +6,8 @@
 		yearLabel,
 		type Book,
 		type Chapter,
-		type Cycle,
 		type Kind,
+		type Sources,
 		type YearPick
 	} from '$lib/lectionary/model';
 
@@ -18,14 +18,14 @@
 	};
 
 	let {
-		cycle,
+		sources,
 		kinds,
 		years,
 		book,
 		chapter,
 		onClose
 	}: {
-		cycle: Cycle;
+		sources: Sources;
 		kinds: Set<Kind>;
 		years: YearPick;
 		book: Book;
@@ -34,7 +34,7 @@
 	} = $props();
 
 	const items = $derived(
-		chapterUses(cycle, book.id, chapter.id, kinds, years)
+		chapterUses(sources, book.id, chapter.id, kinds, years)
 			.slice()
 			.sort((a, b) => a.where.localeCompare(b.where) || a.ref.localeCompare(b.ref))
 	);

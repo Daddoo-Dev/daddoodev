@@ -5,9 +5,9 @@
 		level,
 		type Book,
 		type Chapter,
-		type Cycle,
 		type Kind,
 		type Show,
+		type Sources,
 		type YearPick
 	} from '$lib/lectionary/model';
 
@@ -16,7 +16,7 @@
 	type VisibleGroup = { name: string; books: VisibleBook[] };
 
 	let {
-		cycle,
+		sources,
 		kinds,
 		years,
 		show,
@@ -25,7 +25,7 @@
 		selectedChapterId,
 		onSelect
 	}: {
-		cycle: Cycle;
+		sources: Sources;
 		kinds: Set<Kind>;
 		years: YearPick;
 		show: Show;
@@ -43,7 +43,7 @@
 			if (q && !book.name.toLowerCase().includes(q)) continue;
 			const chapters: VisibleChapter[] = [];
 			for (const chapter of book.chapters) {
-				const count = chapterUses(cycle, book.id, chapter.id, kinds, years).length;
+				const count = chapterUses(sources, book.id, chapter.id, kinds, years).length;
 				const shade = level(count);
 				if (show === 'unused' && shade !== 0) continue;
 				if (show === 'used' && shade === 0) continue;

@@ -7,7 +7,7 @@
 	<title>Lectionary Map - Daddoo Dev</title>
 	<meta
 		name="description"
-		content="Lectionary Map: which Bible chapters the Mass reads, across Sunday years A, B, and C and weekday years I and II."
+		content="Lectionary Map: which Bible chapters the Mass and the Liturgy of the Hours read, across Sunday years A, B, and C, weekday years I and II, and the breviary."
 	/>
 </svelte:head>
 

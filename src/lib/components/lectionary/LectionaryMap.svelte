@@ -11,17 +11,17 @@
 		type Book,
 		type Chapter,
 		type ContentKey,
-		type Cycle,
 		type Show,
+		type Sources,
 		type SundayYear,
 		type WeekdayYear,
 		type YearPick
 	} from '$lib/lectionary/model';
 
-	const CYCLES: [Cycle, string][] = [
+	const SOURCES: [keyof Sources, string][] = [
 		['sunday', 'Sundays'],
 		['weekday', 'Weekdays'],
-		['both', 'Both']
+		['hours', 'Hours']
 	];
 	const CONTENTS: [ContentKey, string][] = [
 		['all', 'Everything'],
@@ -51,7 +51,7 @@
 		[4, '8+']
 	] as const;
 
-	let cycle = $state<Cycle>('both');
+	let sources = $state<Sources>({ sunday: true, weekday: true, hours: false });
 	let content = $state<ContentKey>('all');
 	let show = $state<Show>('all');
 	let query = $state('');
@@ -60,9 +60,9 @@
 	let years = $state<YearPick>({ A: true, B: true, C: true, I: true, II: true });
 
 	const kinds = $derived(CONTENT[content]);
-	const summary = $derived(summarize(cycle, content, years));
-	const sundaysOn = $derived(cycle !== 'weekday');
-	const weekdaysOn = $derived(cycle !== 'sunday');
+	const summary = $derived(summarize(sources, content, years));
+	const sundaysOn = $derived(sources.sunday);
+	const weekdaysOn = $derived(sources.weekday);
 	const head = $derived(headline(summary, content));
 	const sections = $derived(Object.values(summary.sections));
 
@@ -82,6 +82,10 @@
 
 	function toggleYear(id: keyof YearPick) {
 		years[id] = !years[id];
+	}
+
+	function toggleSource(id: keyof Sources) {
+		sources[id] = !sources[id];
 	}
 
 	$effect(() => {
@@ -109,14 +113,15 @@
 		</div>
 		<div class="lx-controls">
 			<div class="lx-control">
-				<span class="lx-control-label">Cycle</span>
+				<span class="lx-control-label">Include</span>
 				<div class="lx-buttons">
-					{#each CYCLES as [id, label] (id)}
+					{#each SOURCES as [id, label] (id)}
 						<button
 							class="lx-button"
-							class:active={cycle === id}
+							class:active={sources[id]}
 							type="button"
-							onclick={() => (cycle = id)}
+							aria-pressed={sources[id]}
+							onclick={() => toggleSource(id)}
 						>
 							{label}
 						</button>
@@ -224,7 +229,7 @@
 		</div>
 	</header>
 	<Heatmap
-		{cycle}
+		{sources}
 		{kinds}
 		{years}
 		{show}
@@ -238,8 +243,9 @@
 			Squares use the chapter and verse numbers of the Mass lectionary. Sundays are the 3-year cycle
 			and solemnities. Weekdays are the 2-year cycle and saints that have required readings. A, B,
 			and C can be combined with I and II in any mix. A reading used every year of its cycle stays
-			when any year of that cycle is on. A passage listed in both counts once under Both. Short and
-			long forms both count. Commons, votive Masses, and alleluia verses are left out.
+			when any year of that cycle is on. Hours adds the four-week psalter, the one-year Office of
+			Readings, and the short readings. Each breviary assignment counts once. Commons, votive
+			Masses, and alleluia verses are left out.
 		</p>
 		<p>
 			Reading list from the Lectionary for Mass (1981 Latin, 1998 USA), indexed by Felix Just, S.J.
@@ -247,6 +253,6 @@
 		</p>
 	</footer>
 	{#if book && chapter}
-		<Detail {cycle} {kinds} {years} {book} {chapter} onClose={closeDetail} />
+		<Detail {sources} {kinds} {years} {book} {chapter} onClose={closeDetail} />
 	{/if}
 </div>
